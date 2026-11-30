@@ -33,6 +33,8 @@ jobs:
     - name: Build App (macOS)
       if: matrix.os == 'macos-latest'
       run: npm run build:mac
+      env:
+        CSC_IDENTITY_AUTO_DISCOVERY: false  # <-- INI KUNCI RAHASIANYA: Skip sertifikat Apple
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v4
