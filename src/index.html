@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KitaPDF v6 Desktop - Portable</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Panggil Library Lokal (Pastikan sudah ada di folder libs/) -->
+  <script src="libs/pdf-lib.min.js"></script>
+  <script src="libs/pdf.min.js"></script>
+  <script src="libs/jszip.min.js"></script>
+  <script src="libs/xlsx.full.min.js"></script>
+  <script src="libs/docx.min.js"></script>
+  <script src="libs/tesseract.min.js"></script>
+  <script src="libs/jspdf.umd.min.js"></script>
+  
+  <script>
+    tailwind.config = { darkMode: 'class', theme: { extend: { colors: { brand: { red: '#E5322D' } } } } }
+  </script>
+  <style>
+    .sponsor-img { display:block; margin:0 auto; max-width:100%; height:auto; object-fit: contain; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#F5F5FA] dark:bg-slate-950 text-[#33333B] dark:text-slate-100 font-sans antialiased">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-gray-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+      <button onclick="goHome()" class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+        Kita<span class="text-brand-red">PDF</span> <span class="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded-full align-top">Desktop</span>
+      </button>
+      <div class="flex items-center gap-3">
+        <button onclick="toggleDarkMode()" class="p-2 rounded-lg bg-gray-100 dark:bg-slate-800">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN VIEW (Katalog) -->
+  <main id="home-view" class="flex-1 max-w-7xl w-full mx-auto px-4 py-8">
+    <div class="text-center max-w-3xl mx-auto mb-6">
+      <h1 class="text-4xl font-extrabold mb-3">Semua alat PDF dalam satu tempat</h1>
+      <p class="text-lg text-gray-600 dark:text-slate-400">100% Gratis, diproses lokal di PC Anda.</p>
+    </div>
+
+    <div id="sponsor-wrapper-top" class="hidden my-6 flex flex-col items-center justify-center w-full max-w-[970px] mx-auto"></div>
+
+    <div class="flex flex-col items-center gap-4 mb-8">
+      <input id="search-input" type="text" placeholder="Cari alat PDF..." class="w-full max-w-md px-4 py-2 rounded-full border focus:outline-none focus:border-brand-red bg-white dark:bg-slate-900 dark:border-slate-700" oninput="renderTools()">
+      <div id="category-bar" class="flex flex-wrap justify-center gap-2"></div>
+    </div>
+
+    <div id="tools-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+    <div id="sponsor-wrapper-infeed" class="hidden col-span-full my-4 w-full flex justify-center"></div>
+  </main>
+
+  <!-- WORKSPACE VIEW -->
+  <section id="workspace-view" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 py-8">
+    <button onclick="goHome()" class="mb-4 text-sm font-semibold text-gray-500 hover:text-brand-red">&larr; Kembali</button>
+    
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 shadow-sm">
+        <div class="flex items-center gap-4 mb-6">
+          <div id="ws-icon" class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl"></div>
+          <div>
+            <h2 id="ws-title" class="text-2xl font-bold"></h2>
+            <p id="ws-desc" class="text-sm text-gray-500"></p>
+          </div>
+        </div>
+
+        <div id="dropzone" class="border-2 border-dashed border-gray-300 dark:border-slate-700 rounded-xl p-10 text-center cursor-pointer hover:border-brand-red transition-colors">
+          <input id="file-input" type="file" class="hidden" />
+          <p class="font-bold text-lg mb-2">Pilih file atau seret ke sini</p>
+          <p id="dropzone-hint" class="text-sm text-gray-500"></p>
+        </div>
+
+        <div id="ws-file-section" class="hidden mt-6">
+          <h3 class="text-sm font-bold text-gray-500 mb-2">Dokumen (<span id="file-count">0</span>)</h3>
+          <ul id="file-list" class="space-y-2 mb-4"></ul>
+        </div>
+
+        <div id="progress-wrapper" class="hidden mt-6">
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span id="progress-label">Memproses...</span>
+            <span id="progress-pct">0%</span>
+          </div>
+          <div class="w-full bg-gray-200 rounded-full h-2">
+            <div id="progress-bar" class="bg-brand-red h-2 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="mt-8 flex justify-end">
+          <button id="process-btn" onclick="runTool()" class="px-8 py-3 bg-brand-red text-white font-bold rounded-xl shadow-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+            <span id="btn-spinner" class="hidden w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+            <span id="btn-label">Proses</span>
+          </button>
+        </div>
+
+        <div id="result-section" class="hidden mt-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+          <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+              <p class="font-bold text-lg mb-1">Selesai!</p>
+              <p id="result-meta" class="text-sm mb-2"></p>
+              <button onclick="downloadResult()" class="px-6 py-2 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-700">Unduh Hasil</button>
+            </div>
+            <div id="sponsor-wrapper-result" class="hidden w-full max-w-[300px]"></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="lg:col-span-4 space-y-4">
+        <div id="sponsor-wrapper-sidebar" class="hidden w-full max-w-[300px] mx-auto"></div>
+      </aside>
+    </div>
+  </section>
+
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
