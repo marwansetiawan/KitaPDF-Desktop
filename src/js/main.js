@@ -1,5 +1,8 @@
 import { TOOLS, getTool, CATEGORIES } from './tools.js';
 import { syncRemoteSponsor, applySponsors } from './sponsor.js';
+import { trackEvent } from './tracker.js'; // <-- TAMBAHKAN BARIS INI
+import { TOOLS, getTool, CATEGORIES } from './tools.js';
+import { syncRemoteSponsor, applySponsors } from './sponsor.js';
 
 let activeTool = null;
 let uploadedFiles = [];
