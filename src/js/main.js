@@ -1,4 +1,3 @@
-// src/js/main.js
 import { TOOLS, getTool, CATEGORIES } from './tools.js';
 import { syncRemoteSponsor, applySponsors } from './sponsor.js';
 import { trackEvent } from './tracker.js';
@@ -13,8 +12,6 @@ function initApp() {
   renderTools();
   setupDropzone();
   syncRemoteSponsor();
-  
-  // Catat saat aplikasi dibuka
   trackEvent('app_launched'); 
 }
 
@@ -43,7 +40,7 @@ function renderTools() {
   );
 
   if (filtered.length === 0) {
-    grid.innerHTML = `<p class="col-span-full text-center text-gray-500">Tidak ada alat ditemukan.</p>`;
+    grid.innerHTML = `<p class="col-span-full text-center text-gray-500 py-10">Tidak ada alat ditemukan.</p>`;
     return;
   }
 
@@ -78,7 +75,39 @@ function openTool(id) {
   document.getElementById('result-section').classList.add('hidden');
   document.getElementById('progress-wrapper').classList.add('hidden');
   
+  // Render Opsi Tambahan
+  renderOptions(activeTool.id);
+  
   window.scrollTo(0, 0);
+}
+
+// === FUNGSI MENAMPILKAN INPUT OPSI DINAMIS ===
+function renderOptions(toolId) {
+  const box = document.getElementById('ws-options');
+  box.innerHTML = '';
+
+  if (toolId === 'split' || toolId === 'remove') {
+    box.innerHTML = `
+      <label class="block text-sm font-bold mb-2">Halaman (Contoh: 1-3, 5)</label>
+      <input type="text" id="opt-pages" class="w-full p-2.5 rounded-lg border dark:bg-slate-700" value="1" placeholder="1-3, 5" />
+    `;
+  } else if (toolId === 'rotate') {
+    box.innerHTML = `
+      <label class="block text-sm font-bold mb-2">Sudut Rotasi</label>
+      <select id="opt-angle" class="w-full p-2.5 rounded-lg border dark:bg-slate-700">
+        <option value="90">90° Searah Jarum Jam</option>
+        <option value="180">180° Terbalik</option>
+        <option value="270">270° Berlawanan</option>
+      </select>
+    `;
+  } else if (toolId === 'watermark') {
+    box.innerHTML = `
+      <label class="block text-sm font-bold mb-2">Teks Watermark</label>
+      <input type="text" id="opt-text" class="w-full p-2.5 rounded-lg border dark:bg-slate-700" value="RAHASIA" placeholder="Ketik teks..." />
+    `;
+  } else {
+    box.innerHTML = `<p class="text-xs text-gray-500">Alat ini tidak memerlukan pengaturan tambahan.</p>`;
+  }
 }
 
 function goHome() {
@@ -93,10 +122,10 @@ function setupDropzone() {
   dz.addEventListener('click', () => fi.click());
   fi.addEventListener('change', (e) => handleFiles(e.target.files));
   
-  dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('border-brand-red'); });
-  dz.addEventListener('dragleave', () => dz.classList.remove('border-brand-red'));
+  dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dropzone-active'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dropzone-active'));
   dz.addEventListener('drop', (e) => {
-    e.preventDefault(); dz.classList.remove('border-brand-red');
+    e.preventDefault(); dz.classList.remove('dropzone-active');
     handleFiles(e.dataTransfer.files);
   });
 }
@@ -105,7 +134,10 @@ async function handleFiles(fileList) {
   const files = Array.from(fileList);
   if (!files.length) return;
 
-  for (const f of files) {
+  // Ambil file pertama jika bukan multiple
+  const toProcess = activeTool.multiple ? files : [files[0]];
+
+  for (const f of toProcess) {
     const buffer = await f.arrayBuffer();
     uploadedFiles.push({ name: f.name, type: f.type, buffer, size: f.size });
   }
@@ -114,8 +146,8 @@ async function handleFiles(fileList) {
   document.getElementById('file-count').textContent = uploadedFiles.length;
   document.getElementById('file-list').innerHTML = uploadedFiles.map((f, i) => `
     <li class="flex justify-between items-center p-3 bg-white dark:bg-slate-800 rounded-lg border">
-      <span class="text-sm font-semibold truncate">${f.name} (${(f.size/1024).toFixed(1)} KB)</span>
-      <button onclick="removeFile(${i})" class="text-red-500 hover:text-red-700 text-sm">Hapus</button>
+      <span class="text-sm font-semibold truncate max-w-[80%]">${f.name} (${(f.size/1024).toFixed(1)} KB)</span>
+      <button onclick="removeFile(${i})" class="text-red-500 hover:text-red-700 text-xs font-bold bg-red-50 p-1.5 rounded">Hapus</button>
     </li>
   `).join('');
 }
@@ -124,7 +156,13 @@ function removeFile(index) {
   uploadedFiles.splice(index, 1);
   document.getElementById('file-count').textContent = uploadedFiles.length;
   if (uploadedFiles.length === 0) document.getElementById('ws-file-section').classList.add('hidden');
-  else handleFiles([]);
+  else handleFiles([]); // Re-render
+}
+
+function clearWorkspaceFiles() {
+  uploadedFiles = [];
+  document.getElementById('ws-file-section').classList.add('hidden');
+  document.getElementById('file-list').innerHTML = '';
 }
 
 async function runTool() {
@@ -140,13 +178,18 @@ async function runTool() {
   document.getElementById('result-section').classList.add('hidden');
   document.getElementById('progress-wrapper').classList.remove('hidden');
 
-  // Catat fitur yang dipakai
+  // Kumpulkan opsi dari form dinamis
+  const options = {};
+  if (document.getElementById('opt-pages')) options.range = document.getElementById('opt-pages').value;
+  if (document.getElementById('opt-angle')) options.angle = document.getElementById('opt-angle').value;
+  if (document.getElementById('opt-text')) options.text = document.getElementById('opt-text').value;
+
   trackEvent('tool_used', activeTool.id);
 
   try {
     const result = await activeTool.run({
       files: uploadedFiles,
-      options: {},
+      options: options,
       onProgress: (pct) => updateProgress(pct)
     });
     
@@ -155,15 +198,11 @@ async function runTool() {
     document.getElementById('result-meta').textContent = `File siap: ${result.name || 'hasil.pdf'}`;
     document.getElementById('result-section').classList.remove('hidden');
 
-    // Catat jika sukses
     trackEvent('tool_success', activeTool.id);
 
   } catch (err) {
     alert('Gagal memproses: ' + err.message);
-    
-    // Catat jika error
     trackEvent('tool_error', activeTool.id);
-    
   } finally {
     btn.disabled = false;
     spinner.classList.add('hidden');
@@ -201,3 +240,4 @@ window.runTool = runTool;
 window.downloadResult = downloadResult;
 window.toggleDarkMode = toggleDarkMode;
 window.removeFile = removeFile;
+window.clearWorkspaceFiles = clearWorkspaceFiles;
