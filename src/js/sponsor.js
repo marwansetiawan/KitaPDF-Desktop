@@ -1,7 +1,8 @@
 export const SPONSOR_SLOTS = ['top', 'infeed', 'sidebar', 'result'];
 let runtimeConfig = null;
 
-const DEFAULT_REMOTE_JSON = 'https://raw.githubusercontent.com/USERNAME-ANDA/KitaPDF-Desktop/main/sponsor.json';
+// GANTI URL INI DENGAN URL RAW GITHUB SPONSOR.JSON ANDA
+const DEFAULT_REMOTE_JSON = 'https://raw.githubusercontent.com/username-anda/KitaPDF-Desktop/main/sponsor.json';
 
 export function getSponsorConfig() {
   if (runtimeConfig) return runtimeConfig;
@@ -51,7 +52,7 @@ export function applySponsors() {
       const maxH = slot.height ? `max-height:${slot.height}px;` : 'max-height:300px;';
       wrapper.innerHTML = `
         <div class="w-full flex flex-col items-center gap-1">
-          <span class="text-[9px] uppercase tracking-widest text-gray-400 font-semibold">Sponsor</span>
+          <span class="text-[10px] uppercase tracking-widest text-gray-400 font-semibold">Sponsor</span>
           <a href="${slot.link || globalCfg.url || '#'}" target="_blank" class="block w-full rounded-xl overflow-hidden border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:shadow-md transition">
             <img src="${slot.image}" alt="${slot.alt || 'Sponsor'}" class="sponsor-img" style="${maxH}width:auto;" />
           </a>
@@ -59,15 +60,13 @@ export function applySponsors() {
       `;
     } else {
       wrapper.innerHTML = `
-        <div class="w-full rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-white p-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <span class="px-2 py-1 rounded-lg bg-amber-100 text-amber-800 text-[10px] font-extrabold uppercase">Sponsor</span>
-            <div>
-              <p class="text-xs font-bold text-gray-900">${slot.title || globalCfg.title || 'Rekomendasi Sponsor'}</p>
-              <p class="text-[10px] text-gray-500">${slot.description || globalCfg.description || 'Dukung KitaPDF tetap gratis.'}</p>
-            </div>
+        <div class="w-full rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-white p-4 shadow-sm flex flex-col items-center text-center gap-3">
+          <div class="flex flex-col items-center gap-1">
+            <span class="px-2 py-1 rounded-lg bg-amber-100 text-amber-800 text-[10px] font-extrabold uppercase">Mitra Sponsor</span>
+            <p class="text-sm font-bold text-gray-900 mt-1">${slot.title || globalCfg.title || 'Rekomendasi Sponsor'}</p>
+            <p class="text-xs text-gray-500">${slot.description || globalCfg.description || 'Dukung KitaPDF tetap gratis.'}</p>
           </div>
-          <a href="${slot.link || globalCfg.url || '#'}" target="_blank" class="shrink-0 px-4 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-bold">${slot.label || globalCfg.buttonLabel || 'Buka'}</a>
+          <a href="${slot.link || globalCfg.url || '#'}" target="_blank" class="shrink-0 px-5 py-2 rounded-lg bg-gray-900 text-white text-xs font-bold hover:bg-gray-800">${slot.label || globalCfg.buttonLabel || 'Buka Sponsor'} ↗</a>
         </div>
       `;
     }
