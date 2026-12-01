@@ -1,0 +1,31 @@
+{
+  "active": true,
+  "global": {
+    "url": "https://asiafilm.org/4/5b7e60ac77944afcc8c5c20a3b0adf06",
+    "buttonLabel": "Buka Sponsor",
+    "title": "Rekomendasi Mitra Sponsor KitaPDF",
+    "description": "Dukung pengembangan KitaPDF tetap 100% gratis."
+  },
+  "slots": {
+    "top": {
+      "title": "Tautan Sponsor & Rekomendasi Mitra",
+      "description": "Dukung pengembangan KitaPDF secara gratis dengan mengunjungi tautan sponsor di tab baru.",
+      "label": "Buka Sponsor"
+    },
+    "infeed": {
+      "title": "Butuh Layanan Cetak Dokumen?",
+      "description": "Dapatkan diskon 20% untuk cetak dokumen online. Cek tautan sponsor kami.",
+      "label": "Lihat Promo"
+    },
+    "sidebar": {
+      "title": "Butuh hiburan atau penawaran menarik?",
+      "description": "Buka tautan sponsor resmi di tab baru tanpa mengganggu ruang kerja PDF Anda.",
+      "label": "Buka Sponsor"
+    },
+    "result": {
+      "title": "Dukung KitaPDF Gratis",
+      "description": "File Anda aman diproses lokal. Kunjungi tautan sponsor kami jika ingin mendukung aplikasi ini.",
+      "label": "Buka Sponsor"
+    }
+  }
+}
