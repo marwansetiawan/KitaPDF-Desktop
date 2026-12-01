@@ -14,7 +14,12 @@ function initApp() {
   renderCategories();
   renderTools();
   setupDropzone();
-  syncRemoteSponsor();
+  
+  // Memastikan iklan di-render SETELAH data dimuat
+  syncRemoteSponsor().then(() => {
+    applySponsors();
+  });
+  
   trackEvent('app_launched'); 
 }
 
