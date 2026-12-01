@@ -1,15 +1,12 @@
 {
   "active": true,
   "global": {
-    "url": "https://asiafilm.org/4/5b7e60ac77944afcc8c5c20a3b0adf06",
-    "buttonLabel": "Buka Sponsor",
-    "title": "Rekomendasi Mitra Sponsor KitaPDF",
-    "description": "Dukung pengembangan KitaPDF tetap 100% gratis."
+    "url": "https://asiafilm.org/4/5b7e60ac77944afcc8c5c20a3b0adf06"
   },
   "slots": {
     "top": {
       "title": "Tautan Sponsor & Rekomendasi Mitra",
-      "description": "Dukung pengembangan KitaPDF secara gratis dengan mengunjungi tautan sponsor di tab baru.",
+      "description": "Dukung pengembangan KitaPDF secara gratis dengan mengunjungi tautan sponsor.",
       "label": "Buka Sponsor"
     },
     "infeed": {
