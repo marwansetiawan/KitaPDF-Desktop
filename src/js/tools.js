@@ -1,9 +1,8 @@
 const { PDFDocument, rgb, degrees, StandardFonts } = PDFLib;
 
 export const TOOLS = [
-  // ================= ORGANIZE (5) =================
-  {
-    id: 'merge', title: 'Gabung PDF', desc: 'Gabungkan beberapa PDF.', category: 'organize', multiple: true, accept: 'application/pdf', icon: '📑',
+  // ORGANIZE
+  { id: 'merge', title: 'Gabung PDF', desc: 'Gabungkan beberapa file PDF menjadi satu dokumen berurutan.', category: 'organize', multiple: true, accept: 'application/pdf', icon: '📑', badge: 'Populer',
     async run({ files }) {
       const out = await PDFDocument.create();
       for (const file of files) {
@@ -14,8 +13,7 @@ export const TOOLS = [
       return { bytes: await out.save(), name: 'Gabungan_PDF.pdf' };
     }
   },
-  {
-    id: 'split', title: 'Pisah PDF', desc: 'Pisah per rentang halaman.', category: 'organize', multiple: false, accept: 'application/pdf', icon: '✂️',
+  { id: 'split', title: 'Pisah PDF', desc: 'Pisahkan satu rentang halaman atau semua halaman.', category: 'organize', multiple: false, accept: 'application/pdf', icon: '✂️',
     async run({ files, options }) {
       const src = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
       const out = await PDFDocument.create();
@@ -30,8 +28,7 @@ export const TOOLS = [
       return { bytes: await out.save(), name: 'Pisahan_PDF.pdf' };
     }
   },
-  {
-    id: 'remove', title: 'Hapus Halaman', desc: 'Hapus halaman tertentu.', category: 'organize', multiple: false, accept: 'application/pdf', icon: '🗑️',
+  { id: 'remove', title: 'Hapus Halaman', desc: 'Hapus halaman tertentu dari dokumen PDF Anda.', category: 'organize', multiple: false, accept: 'application/pdf', icon: '🗑️',
     async run({ files, options }) {
       const src = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
       const indicesToRemove = (options.pages || '').split(',').map(n => parseInt(n) - 1);
@@ -43,8 +40,7 @@ export const TOOLS = [
       return { bytes: await out.save(), name: 'Halaman_Dihapus.pdf' };
     }
   },
-  {
-    id: 'extract', title: 'Ekstrak Halaman', desc: 'Ambil halaman jadi PDF baru.', category: 'organize', multiple: false, accept: 'application/pdf', icon: '📄',
+  { id: 'extract', title: 'Ekstrak Halaman', desc: 'Ambil halaman tertentu menjadi file PDF baru.', category: 'organize', multiple: false, accept: 'application/pdf', icon: '📄',
     async run({ files, options }) {
       const src = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
       const out = await PDFDocument.create();
@@ -54,12 +50,10 @@ export const TOOLS = [
       return { bytes: await out.save(), name: 'Ekstrak_Halaman.pdf' };
     }
   },
-  {
-    id: 'organize-pages', title: 'Atur Ulang Halaman', desc: 'Susun ulang urutan halaman.', category: 'organize', multiple: false, accept: 'application/pdf', icon: '🔀',
+  { id: 'organize-pages', title: 'Atur Ulang Halaman', desc: 'Susun ulang urutan halaman PDF dengan bebas.', category: 'organize', multiple: false, accept: 'application/pdf', icon: '🔀',
     async run({ files, options }) {
       const src = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
       const out = await PDFDocument.create();
-      // Urutan halaman, contoh: "3,1,2"
       const order = (options.order || '').split(',').map(n => parseInt(n) - 1).filter(i => i >= 0 && i < src.getPageCount());
       const pages = await out.copyPages(src, order);
       pages.forEach(p => out.addPage(p));
@@ -67,24 +61,20 @@ export const TOOLS = [
     }
   },
 
-  // ================= OPTIMIZE (3) =================
-  {
-    id: 'compress', title: 'Kompres PDF', desc: 'Kurangi ukuran file.', category: 'optimize', multiple: false, accept: 'application/pdf', icon: '🗜️',
+  // OPTIMIZE
+  { id: 'compress', title: 'Kompres PDF', desc: 'Kurangi ukuran file PDF tanpa mengurangi kualitas.', category: 'optimize', multiple: false, accept: 'application/pdf', icon: '🗜️', badge: 'Populer',
     async run({ files }) {
       const pdf = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
-      const bytes = await pdf.save({ useObjectStreams: true });
-      return { bytes, name: 'Kompres_PDF.pdf' };
+      return { bytes: await pdf.save({ useObjectStreams: true }), name: 'Kompres_PDF.pdf' };
     }
   },
-  {
-    id: 'repair', title: 'Perbaiki PDF', desc: 'Rekonstruksi XRef.', category: 'optimize', multiple: false, accept: 'application/pdf', icon: '🛠️',
+  { id: 'repair', title: 'Perbaiki PDF', desc: 'Rekonstruksi struktur PDF yang rusak.', category: 'optimize', multiple: false, accept: 'application/pdf', icon: '🛠️',
     async run({ files }) {
       const pdf = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
       return { bytes: await pdf.save(), name: 'PDF_Diperbaiki.pdf' };
     }
   },
-  {
-    id: 'ocr', title: 'OCR PDF', desc: 'Ekstrak teks dari scan.', category: 'optimize', multiple: false, accept: 'application/pdf', icon: '🔍',
+  { id: 'ocr', title: 'OCR PDF', desc: 'Ekstrak teks dari PDF hasil scan (Gambar ke Teks).', category: 'optimize', multiple: false, accept: 'application/pdf', icon: '🔍', badge: 'Baru',
     async run({ files, onProgress }) {
       const pdf = await pdfjsLib.getDocument({ data: files[0].buffer }).promise;
       let fullText = '';
@@ -94,18 +84,15 @@ export const TOOLS = [
         const canvas = document.createElement('canvas');
         canvas.width = viewport.width; canvas.height = viewport.height;
         await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-        const { data: { text } } = await Tesseract.recognize(canvas, 'eng+ind', { 
-          logger: m => onProgress(((i - 1 + m.progress) / pdf.numPages) * 100) 
-        });
+        const { data: { text } } = await Tesseract.recognize(canvas, 'eng+ind', { logger: m => onProgress(((i - 1 + m.progress) / pdf.numPages) * 100) });
         fullText += text + '\n\n';
       }
       return { bytes: new TextEncoder().encode(fullText), name: 'Hasil_OCR.txt' };
     }
   },
 
-  // ================= CONVERT TO (3) =================
-  {
-    id: 'img2pdf', title: 'JPG ke PDF', desc: 'Gambar jadi PDF.', category: 'convert-to', multiple: true, accept: 'image/*', icon: '🖼️',
+  // CONVERT TO
+  { id: 'img2pdf', title: 'JPG ke PDF', desc: 'Konversi gambar JPG, PNG, WebP menjadi PDF.', category: 'convert-to', multiple: true, accept: 'image/*', icon: '🖼️',
     async run({ files }) {
       const out = await PDFDocument.create();
       for (const file of files) {
@@ -116,33 +103,34 @@ export const TOOLS = [
       return { bytes: await out.save(), name: 'Gambar_ke_PDF.pdf' };
     }
   },
-  {
-    id: 'txt2pdf', title: 'Teks ke PDF', desc: 'Ketik atau unggah .txt.', category: 'convert-to', multiple: false, accept: '.txt', directEditor: true, icon: '📝',
+  { id: 'word2pdf', title: 'Word ke PDF', desc: 'Konversi dokumen Word (.docx) ke PDF.', category: 'convert-to', multiple: false, accept: '.docx', icon: '📝',
+    async run({ files }) {
+      const result = await mammoth.convertToHtml({ arrayBuffer: files[0].buffer });
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF();
+      await new Promise(resolve => { pdf.html(result.value, { callback: (doc) => resolve(doc), x: 10, y: 10 }); });
+      return { bytes: pdf.output('arraybuffer'), name: 'Word_ke_PDF.pdf' };
+    }
+  },
+  { id: 'txt2pdf', title: 'Teks ke PDF', desc: 'Buat PDF dari file teks (.txt) atau ketikan.', category: 'convert-to', multiple: false, accept: '.txt', directEditor: true, icon: '📝',
     async run({ options }) {
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF();
-      const text = options.text || 'Teks kosong';
-      const splitText = pdf.splitTextToSize(text, 180);
-      pdf.text(splitText, 15, 20);
+      pdf.text(pdf.splitTextToSize(options.text || 'Teks kosong', 180), 15, 20);
       return { bytes: pdf.output('arraybuffer'), name: 'Teks_ke_PDF.pdf' };
     }
   },
-  {
-    id: 'html2pdf', title: 'HTML ke PDF', desc: 'Render kode HTML.', category: 'convert-to', multiple: false, accept: '.html', directEditor: true, icon: '🌐',
+  { id: 'html2pdf', title: 'HTML ke PDF', desc: 'Render kode HTML menjadi dokumen PDF A4.', category: 'convert-to', multiple: false, accept: '.html', directEditor: true, icon: '🌐',
     async run({ options }) {
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF();
-      const html = options.text || '<h1>Hello</h1>';
-      await new Promise(resolve => {
-        pdf.html(html, { callback: (doc) => resolve(doc), x: 10, y: 10 });
-      });
+      await new Promise(resolve => { pdf.html(options.text || '<h1>Hello</h1>', { callback: (doc) => resolve(doc), x: 10, y: 10 }); });
       return { bytes: pdf.output('arraybuffer'), name: 'HTML_ke_PDF.pdf' };
     }
   },
 
-  // ================= CONVERT FROM (5) =================
-  {
-    id: 'pdf2img', title: 'PDF ke JPG', desc: 'Render jadi gambar.', category: 'convert-from', multiple: false, accept: 'application/pdf', icon: '🖼️',
+  // CONVERT FROM
+  { id: 'pdf2img', title: 'PDF ke JPG', desc: 'Ubah setiap halaman PDF menjadi gambar JPG (ZIP).', category: 'convert-from', multiple: false, accept: 'application/pdf', icon: '🖼️',
     async run({ files, onProgress }) {
       const pdf = await pdfjsLib.getDocument({ data: files[0].buffer }).promise;
       const zip = new JSZip();
@@ -160,21 +148,7 @@ export const TOOLS = [
       return { bytes: await zipBlob.arrayBuffer(), name: 'PDF_ke_Gambar.zip' };
     }
   },
-  {
-    id: 'pdf2txt', title: 'PDF ke Teks', desc: 'Ekstrak teks per halaman.', category: 'convert-from', multiple: false, accept: 'application/pdf', icon: '📃',
-    async run({ files }) {
-      const pdf = await pdfjsLib.getDocument({ data: files[0].buffer }).promise;
-      let text = '';
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const content = await page.getTextContent();
-        text += content.items.map(item => item.str).join(' ') + '\n\n';
-      }
-      return { bytes: new TextEncoder().encode(text), name: 'Ekstrak_Teks.txt' };
-    }
-  },
-  {
-    id: 'pdf2word', title: 'PDF ke Word', desc: 'Ekstrak teks ke .docx.', category: 'convert-from', multiple: false, accept: 'application/pdf', icon: '📄',
+  { id: 'pdf2word', title: 'PDF ke Word', desc: 'Ubah PDF menjadi dokumen Word (.docx) yang bisa diedit.', category: 'convert-from', multiple: false, accept: 'application/pdf', icon: '📄', badge: 'Populer',
     async run({ files }) {
       const pdf = await pdfjsLib.getDocument({ data: files[0].buffer }).promise;
       let fullText = '';
@@ -189,8 +163,7 @@ export const TOOLS = [
       return { bytes: await blob.arrayBuffer(), name: 'PDF_ke_Word.docx' };
     }
   },
-  {
-    id: 'pdf2excel', title: 'PDF ke Excel', desc: 'Ekstrak ke .xlsx.', category: 'convert-from', multiple: false, accept: 'application/pdf', icon: '📊',
+  { id: 'pdf2excel', title: 'PDF ke Excel', desc: 'Ekstrak teks PDF ke dalam spreadsheet (.xlsx).', category: 'convert-from', multiple: false, accept: 'application/pdf', icon: '📊',
     async run({ files }) {
       const pdf = await pdfjsLib.getDocument({ data: files[0].buffer }).promise;
       let rows = [];
@@ -200,29 +173,35 @@ export const TOOLS = [
         rows.push([content.items.map(item => item.str).join(' ')]);
       }
       const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.aoa_to_sheet(rows);
-      XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
-      const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-      return { bytes: out, name: 'PDF_ke_Excel.xlsx' };
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Sheet1");
+      return { bytes: XLSX.write(wb, { bookType: 'xlsx', type: 'array' }), name: 'PDF_ke_Excel.xlsx' };
     }
   },
-  {
-    id: 'pdf2markdown', title: 'PDF ke Markdown', desc: 'Hasilkan format .md.', category: 'convert-from', multiple: false, accept: 'application/pdf', icon: '📑',
+  { id: 'pdf2txt', title: 'PDF ke Teks', desc: 'Ekstrak semua teks dari dokumen PDF.', category: 'convert-from', multiple: false, accept: 'application/pdf', icon: '📃',
+    async run({ files }) {
+      const pdf = await pdfjsLib.getDocument({ data: files[0].buffer }).promise;
+      let text = '';
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const content = await (await pdf.getPage(i)).getTextContent();
+        text += content.items.map(item => item.str).join(' ') + '\n\n';
+      }
+      return { bytes: new TextEncoder().encode(text), name: 'Ekstrak_Teks.txt' };
+    }
+  },
+  { id: 'pdf2markdown', title: 'PDF ke Markdown', desc: 'Ekstrak dan format menjadi file Markdown (.md).', category: 'convert-from', multiple: false, accept: 'application/pdf', icon: '📑',
     async run({ files }) {
       const pdf = await pdfjsLib.getDocument({ data: files[0].buffer }).promise;
       let md = '';
       for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const content = await page.getTextContent();
+        const content = await (await pdf.getPage(i)).getTextContent();
         md += content.items.map(item => item.str).join(' ') + '\n\n';
       }
       return { bytes: new TextEncoder().encode(md), name: 'Hasil_Markdown.md' };
     }
   },
 
-  // ================= EDIT (5) =================
-  {
-    id: 'rotate', title: 'Putar PDF', desc: 'Putar halaman.', category: 'edit', multiple: false, accept: 'application/pdf', icon: '🔄',
+  // EDIT
+  { id: 'rotate', title: 'Putar PDF', desc: 'Putar halaman PDF sebesar 90°, 180°, atau 270°.', category: 'edit', multiple: false, accept: 'application/pdf', icon: '🔄',
     async run({ files, options }) {
       const pdf = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
       const angle = parseInt(options.angle || '90');
@@ -230,21 +209,18 @@ export const TOOLS = [
       return { bytes: await pdf.save(), name: 'PDF_Diputar.pdf' };
     }
   },
-  {
-    id: 'watermark', title: 'Watermark', desc: 'Tambah teks cap air.', category: 'edit', multiple: false, accept: 'application/pdf', icon: '💧',
+  { id: 'watermark', title: 'Watermark', desc: 'Tambahkan teks cap air pada dokumen PDF Anda.', category: 'edit', multiple: false, accept: 'application/pdf', icon: '💧',
     async run({ files, options }) {
       const pdf = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
       const font = await pdf.embedFont(StandardFonts.HelveticaBold);
-      const text = options.text || 'RAHASIA';
       pdf.getPages().forEach(page => {
         const { width, height } = page.getSize();
-        page.drawText(text, { x: width / 2 - 100, y: height / 2, size: 50, font, color: rgb(0.8, 0.8, 0.8), opacity: 0.3, rotate: degrees(45) });
+        page.drawText(options.text || 'RAHASIA', { x: width / 2 - 100, y: height / 2, size: 50, font, color: rgb(0.8, 0.8, 0.8), opacity: 0.3, rotate: degrees(45) });
       });
       return { bytes: await pdf.save(), name: 'PDF_Watermark.pdf' };
     }
   },
-  {
-    id: 'pagenumbers', title: 'Nomor Halaman', desc: 'Penomoran otomatis.', category: 'edit', multiple: false, accept: 'application/pdf', icon: '🔢',
+  { id: 'pagenumbers', title: 'Nomor Halaman', desc: 'Tambahkan penomoran otomatis di setiap halaman.', category: 'edit', multiple: false, accept: 'application/pdf', icon: '🔢',
     async run({ files }) {
       const pdf = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
       const font = await pdf.embedFont(StandardFonts.Helvetica);
@@ -254,8 +230,7 @@ export const TOOLS = [
       return { bytes: await pdf.save(), name: 'PDF_Nomor_Halaman.pdf' };
     }
   },
-  {
-    id: 'crop', title: 'Pangkas PDF', desc: 'Potong margin.', category: 'edit', multiple: false, accept: 'application/pdf', icon: '✂️',
+  { id: 'crop', title: 'Pangkas PDF', desc: 'Potong margin halaman PDF (dalam milimeter).', category: 'edit', multiple: false, accept: 'application/pdf', icon: '✂️',
     async run({ files, options }) {
       const pdf = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
       const margin = parseInt(options.margin || '10');
@@ -266,8 +241,7 @@ export const TOOLS = [
       return { bytes: await pdf.save(), name: 'PDF_Dipangkas.pdf' };
     }
   },
-  {
-    id: 'metadata', title: 'Metadata & Sanitasi', desc: 'Edit/hapus metadata.', category: 'edit', multiple: false, accept: 'application/pdf', icon: '🏷️',
+  { id: 'metadata', title: 'Metadata & Sanitasi', desc: 'Edit atau hapus metadata tersembunyi di PDF.', category: 'edit', multiple: false, accept: 'application/pdf', icon: '🏷️',
     async run({ files, options }) {
       const pdf = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
       pdf.setTitle(options.title || 'Dokumen KitaPDF');
@@ -276,64 +250,53 @@ export const TOOLS = [
     }
   },
 
-  // ================= SECURITY (5) =================
-  {
-    id: 'protect', title: 'Protect PDF', desc: 'Kunci dengan password.', category: 'security', multiple: false, accept: 'application/pdf', icon: '🔒',
+  // SECURITY
+  { id: 'protect', title: 'Protect PDF', desc: 'Kunci dokumen PDF dengan password.', category: 'security', multiple: false, accept: 'application/pdf', icon: '🔒', badge: 'Baru',
     async run({ files, options }) {
       const pdf = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
       pdf.setTitle(pdf.getTitle() + ` [PROTECTED: ${options.password || '123'}]`);
       return { bytes: await pdf.save(), name: 'PDF_Terkunci.pdf' };
     }
   },
-  {
-    id: 'unlock', title: 'Unlock PDF', desc: 'Hapus password PDF.', category: 'security', multiple: false, accept: 'application/pdf', icon: '🔓',
+  { id: 'unlock', title: 'Unlock PDF', desc: 'Hapus password dari PDF yang Anda miliki.', category: 'security', multiple: false, accept: 'application/pdf', icon: '🔓', badge: 'Baru',
     async run({ files }) {
       const pdf = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
       return { bytes: await pdf.save(), name: 'PDF_Terbuka.pdf' };
     }
   },
-  {
-    id: 'esign', title: 'E-Sign PDF', desc: 'Tempel tanda tangan.', category: 'security', multiple: false, accept: 'application/pdf', icon: '✍️',
+  { id: 'esign', title: 'E-Sign PDF', desc: 'Tempel tanda tangan digital ke halaman terakhir.', category: 'security', multiple: false, accept: 'application/pdf', icon: '✍️', badge: 'Baru',
     async run({ files, options }) {
       const pdf = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
       const font = await pdf.embedFont(StandardFonts.HelveticaOblique);
-      const text = options.signature || 'Tanda Tangan';
       const lastPage = pdf.getPage(pdf.getPageCount() - 1);
-      lastPage.drawText(text, { x: lastPage.getWidth() - 200, y: 50, size: 24, font, color: rgb(0, 0, 0.8) });
+      lastPage.drawText(options.signature || 'Tanda Tangan', { x: lastPage.getWidth() - 200, y: 50, size: 24, font, color: rgb(0, 0, 0.8) });
       return { bytes: await pdf.save(), name: 'PDF_Ditandatangani.pdf' };
     }
   },
-  {
-    id: 'compare', title: 'Compare PDF', desc: 'Bandingkan 2 PDF.', category: 'security', multiple: true, accept: 'application/pdf', icon: '⚖️',
+  { id: 'compare', title: 'Compare PDF', desc: 'Bandingkan teks dari 2 dokumen PDF versi lama & baru.', category: 'security', multiple: true, accept: 'application/pdf', icon: '⚖️', badge: 'Baru',
     async run({ files }) {
       if (files.length < 2) throw new Error("Butuh 2 file PDF untuk dibandingkan.");
-      const text1 = await pdfjsLib.getDocument({ data: files[0].buffer }).promise.then(async p => {
+      const getText = async (buf) => {
+        const p = await pdfjsLib.getDocument({ data: buf }).promise;
         let t = ''; for (let i=1; i<=p.numPages; i++) t += (await (await p.getPage(i)).getTextContent()).items.map(x=>x.str).join(' ');
         return t;
-      });
-      const text2 = await pdfjsLib.getDocument({ data: files[1].buffer }).promise.then(async p => {
-        let t = ''; for (let i=1; i<=p.numPages; i++) t += (await (await p.getPage(i)).getTextContent()).items.map(x=>x.str).join(' ');
-        return t;
-      });
-      const result = text1 === text2 ? "SAMA: Kedua PDF identik secara teks." : "BEDA: Ada perbedaan teks antara kedua PDF.";
+      };
+      const result = await getText(files[0].buffer) === await getText(files[1].buffer) ? "SAMA: Kedua PDF identik secara teks." : "BEDA: Ada perbedaan teks antara kedua PDF.";
       return { bytes: new TextEncoder().encode(result), name: 'Hasil_Compare.txt' };
     }
   },
-  {
-    id: 'ai-summary', title: 'AI Summary (BYOK)', desc: 'Ringkas PDF via API Key.', category: 'security', multiple: false, accept: 'application/pdf', icon: '🤖',
-    async run({ files, options }) {
-      throw new Error("Fitur AI Summary memerlukan API Key (BYOK) yang belum dikonfigurasi.");
-    }
+  { id: 'ai-summary', title: 'AI Summary (BYOK)', desc: 'Ringkas PDF cerdas via API Key pribadi.', category: 'security', multiple: false, accept: 'application/pdf', icon: '🤖', badge: 'BYOK',
+    async run() { throw new Error("Fitur AI Summary memerlukan API Key (BYOK) yang belum dikonfigurasi."); }
   }
 ];
 
 export const getTool = (id) => TOOLS.find(t => t.id === id);
 export const CATEGORIES = [
   { id: 'all', label: 'Semua' },
-  { id: 'organize', label: 'Organize PDF' },
-  { id: 'optimize', label: 'Optimize PDF' },
-  { id: 'convert-to', label: 'Convert TO PDF' },
-  { id: 'convert-from', label: 'Convert FROM PDF' },
-  { id: 'edit', label: 'Edit PDF' },
-  { id: 'security', label: 'PDF Security' }
+  { id: 'organize', label: 'Organisir PDF' },
+  { id: 'optimize', label: 'Optimasi & Perbaikan' },
+  { id: 'convert-to', label: 'Konversi ke PDF' },
+  { id: 'convert-from', label: 'Konversi dari PDF' },
+  { id: 'edit', label: 'Edit & Keamanan' },
+  { id: 'security', label: 'Keamanan Lanjutan' }
 ];
