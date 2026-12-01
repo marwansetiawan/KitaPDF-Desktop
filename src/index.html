@@ -4,11 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KitaPDF v6 Ultimate - Desktop</title>
-  
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Library Lokal (Pastikan semua file ini ada di folder src/libs/) -->
   <script src="libs/pdf-lib.min.js"></script>
   <script src="libs/pdf.min.js"></script>
   <script src="libs/jszip.min.js"></script>
@@ -16,7 +12,7 @@
   <script src="libs/docx.min.js"></script>
   <script src="libs/tesseract.min.js"></script>
   <script src="libs/jspdf.umd.min.js"></script>
-  <script src="libs/mammoth.browser.min.js"></script> <!-- Tambahan untuk Word ke PDF -->
+  <script src="libs/mammoth.browser.min.js"></script>
   
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { colors: { brand: { red: '#E5322D' } } } } }
@@ -37,11 +33,9 @@
         Kita<span class="text-brand-red">PDF</span> 
         <span class="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded-full align-top">Ultimate</span>
       </button>
-      
       <div class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
         🔒 100% Diproses Lokal
       </div>
-
       <button onclick="toggleDarkMode()" class="p-2 rounded-xl border bg-white dark:bg-slate-800">🌙</button>
     </div>
   </header>
@@ -53,18 +47,15 @@
       <p class="text-gray-600 dark:text-slate-400">26 alat PDF lengkap. Tanpa upload ke server, 100% GRATIS.</p>
     </section>
 
-    <!-- SPONSOR TOP -->
     <div id="sponsor-wrapper-top" class="hidden my-6 flex flex-col items-center justify-center w-full max-w-[970px] mx-auto"></div>
 
-    <!-- Search & Filter -->
     <section class="mb-8 space-y-4">
       <div class="max-w-md mx-auto relative">
-        <input id="search-input" type="text" placeholder="Cari alat PDF (Protect, OCR, Word...)" class="w-full pl-10 pr-4 py-2.5 rounded-full border focus:outline-none focus:border-brand-red bg-white dark:bg-slate-900 dark:border-slate-700" oninput="renderTools()" />
+        <input id="search-input" type="text" placeholder="Cari alat PDF..." class="w-full pl-10 pr-4 py-2.5 rounded-full border focus:outline-none focus:border-brand-red bg-white dark:bg-slate-900 dark:border-slate-700" oninput="renderTools()" />
       </div>
       <div id="category-bar" class="flex flex-wrap items-center justify-center gap-2"></div>
     </section>
 
-    <!-- Grid Alat -->
     <section id="tools-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></section>
   </main>
 
@@ -92,6 +83,11 @@
           <div class="mx-auto w-14 h-14 rounded-2xl bg-red-100 text-brand-red flex items-center justify-center mb-4 text-2xl">📤</div>
           <button type="button" class="px-6 py-3.5 rounded-xl bg-brand-red text-white font-bold text-base shadow-md">Pilih File dari PC</button>
           <p id="dropzone-hint" class="mt-3 text-sm text-gray-500 dark:text-slate-400 font-medium">atau seret dan lepaskan file di sini</p>
+        </div>
+
+        <!-- Direct Editor (Untuk Teks / HTML) -->
+        <div id="direct-editor" class="hidden mt-6">
+          <textarea id="direct-textarea" rows="8" class="w-full p-4 rounded-xl border font-mono text-sm dark:bg-slate-800 dark:border-slate-700" placeholder="Ketik atau tempel konten di sini..."></textarea>
         </div>
 
         <!-- File List & Options -->
@@ -136,7 +132,6 @@
               </div>
               <button onclick="downloadResult()" class="px-6 py-3.5 rounded-xl bg-brand-red text-white font-bold text-sm shadow-md">⬇️ Unduh File Hasil</button>
             </div>
-            <!-- SPONSOR RESULT -->
             <div id="sponsor-wrapper-result" class="hidden md:col-span-5 flex justify-center"></div>
           </div>
         </div>
@@ -144,9 +139,7 @@
       </div>
 
       <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
-        <!-- SPONSOR SIDEBAR -->
         <div id="sponsor-wrapper-sidebar" class="hidden w-full max-w-[300px] mx-auto"></div>
-        
         <div class="bg-white dark:bg-slate-900 rounded-2xl border p-5 shadow-sm space-y-2.5">
           <h4 class="text-sm font-bold flex items-center gap-2">🛡️ Privasi & Kecepatan</h4>
           <p class="text-xs text-gray-500 leading-relaxed">Pemrosesan berat menggunakan Web Worker & OffscreenCanvas. Dokumen tidak pernah dikirim ke server.</p>
@@ -155,8 +148,42 @@
     </div>
   </section>
 
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+  <!-- MODAL TENTANG -->
+  <div id="about-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="text-lg font-extrabold text-gray-900 dark:text-white">Tentang & Hak Cipta</h3>
+        <button onclick="document.getElementById('about-modal').classList.add('hidden')" class="text-2xl text-gray-400 hover:text-gray-700">&times;</button>
+      </div>
+      <div class="space-y-3 text-sm text-gray-600 dark:text-slate-300">
+        <div class="p-4 rounded-xl bg-gray-50 dark:bg-slate-800">
+          <p class="text-xs uppercase font-bold text-gray-400">Pencipta & Pemegang Hak Cipta</p>
+          <p class="text-base font-extrabold text-gray-900 dark:text-white mt-1">Marwan Setiawan, 2026</p>
+          <p class="text-xs mt-1">&copy; 2026 Marwan Setiawan. Seluruh Hak Cipta Dilindungi Undang-Undang.</p>
+        </div>
+        <p><strong>KitaPDF v6</strong> dieksekusi sepenuhnya di browser/PC pengguna. Tidak ada file yang diunggah ke server.</p>
+      </div>
+      <div class="flex justify-end pt-2">
+        <button onclick="document.getElementById('about-modal').classList.add('hidden')" class="px-5 py-2.5 rounded-xl bg-gray-900 text-white text-xs font-bold">Tutup</button>
+      </div>
+    </div>
+  </div>
 
+  <!-- FOOTER -->
+  <footer class="bg-white dark:bg-slate-900 border-t border-gray-200 dark:border-slate-800 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-gray-500">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-gray-800 dark:text-white">Kita<span class="text-brand-red">PDF</span></span>
+        <span>&bull;</span>
+        <span class="text-xs">&copy; 2026 <strong>Marwan Setiawan</strong>. Seluruh Hak Cipta Dilindungi.</span>
+      </div>
+      <div class="flex gap-4 text-xs">
+        <button onclick="document.getElementById('about-modal').classList.remove('hidden')" class="font-semibold text-gray-700 hover:text-brand-red">Tentang & Hak Cipta</button>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>
