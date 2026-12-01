@@ -11,17 +11,15 @@ function getUserId() {
 }
 
 function getOS() {
-  const userAgent = navigator.userAgent;
-  if (userAgent.indexOf("Win") !== -1) return "Windows";
-  if (userAgent.indexOf("Mac") !== -1) return "MacOS";
-  if (userAgent.indexOf("Linux") !== -1) return "Linux";
+  const ua = navigator.userAgent;
+  if (ua.indexOf("Win") !== -1) return "Windows";
+  if (ua.indexOf("Mac") !== -1) return "MacOS";
+  if (ua.indexOf("Linux") !== -1) return "Linux";
   return "Unknown";
 }
 
 export function trackEvent(eventName, toolName = '-') {
-  if (!WEB_APP_URL || WEB_APP_URL.includes('URL_DARI_GOOGLE_SCRIPT')) {
-    return;
-  }
+  if (!WEB_APP_URL || WEB_APP_URL.includes('URL_DARI_GOOGLE_SCRIPT')) return;
 
   const payload = {
     event: eventName,
@@ -35,7 +33,11 @@ export function trackEvent(eventName, toolName = '-') {
     method: 'POST',
     body: JSON.stringify(payload),
     headers: { 'Content-Type': 'text/plain;charset=utf-8' }
-  }).catch(() => {
-    // Abaikan error jika offline
-  });
+  }).catch(() => { /* Abaikan jika offline */ });
 }
+
+// === SISTEM DETAK JANTUNG (HEARTBEAT) ===
+// Kirim sinyal "Online" setiap 3 menit
+setInterval(() => {
+  trackEvent('heartbeat');
+}, 3 * 60 * 1000); // 3 menit = 180.000 ms
