@@ -47,14 +47,28 @@ function renderTools() {
     return;
   }
 
-  grid.innerHTML = filtered.map(t => `
+  // 1. Buat array kartu alat PDF
+  const cards = filtered.map(t => `
     <button onclick="openTool('${t.id}')" class="tool-card relative bg-white dark:bg-slate-900 p-6 rounded-2xl border border-gray-200/80 dark:border-slate-800 text-left focus:outline-none">
       ${t.badge ? `<span class="absolute top-4 right-4 text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-red-950 text-brand-red border border-red-100 dark:border-red-900">${t.badge}</span>` : ''}
       <div class="w-12 h-12 rounded-xl bg-gray-50 dark:bg-slate-800 flex items-center justify-center text-3xl mb-4">${t.icon}</div>
       <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-1">${t.title}</h3>
       <p class="text-sm text-gray-500 dark:text-slate-400 leading-relaxed line-clamp-2">${t.desc}</p>
     </button>
-  `).join('');
+  `);
+
+  // 2. Selipkan kotak sponsor In-Feed di urutan ke-8 (setelah 2 baris pertama)
+  if (cards.length > 8) {
+    cards.splice(8, 0, `
+      <div id="sponsor-wrapper-infeed" class="hidden col-span-full my-2 w-full flex justify-center"></div>
+    `);
+  }
+
+  // 3. Render ke layar
+  grid.innerHTML = cards.join('');
+  
+  // 4. Panggil fungsi sponsor agar iklan langsung muncul
+  applySponsors(); 
 }
 
 function openTool(id) {
@@ -246,7 +260,6 @@ async function runTool() {
     latestResult = result;
     updateProgress(100);
     
-    // Hitung ukuran output
     const sizeKB = (result.bytes.byteLength / 1024).toFixed(2);
     let metaText = `File siap diunduh (${sizeKB} KB)`;
     if (activeTool.id === 'merge') metaText = `${uploadedFiles.length} file PDF digabung menjadi ${sizeKB} KB`;
@@ -255,7 +268,6 @@ async function runTool() {
     document.getElementById('result-section').classList.remove('hidden');
     trackEvent('tool_success', activeTool.id);
 
-    // Auto Download
     if (document.getElementById('auto-download').checked) {
       downloadResult();
     }
