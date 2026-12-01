@@ -85,6 +85,19 @@ export function applySponsors() {
           </div>
         </div>
       `;
+    } else if (slotId === 'infeed') {
+      wrapper.innerHTML = `
+        <div class="w-full flex flex-col sm:flex-row items-center justify-between gap-3 p-4 rounded-2xl border border-amber-200/80 dark:border-amber-900/60 bg-gradient-to-r from-amber-50/90 via-white to-amber-50/90 dark:from-slate-900 dark:via-slate-800/90 dark:to-slate-900 shadow-sm my-2">
+          <div class="flex items-center gap-3 text-center sm:text-left">
+            <span class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold uppercase tracking-wider shrink-0">Sponsor</span>
+            <div>
+              <p class="text-xs sm:text-sm font-bold text-gray-900 dark:text-white">${title}</p>
+              <p class="text-[11px] text-gray-500 dark:text-slate-400">${desc}</p>
+            </div>
+          </div>
+          <a href="${link}" target="_blank" class="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">${label} →</a>
+        </div>
+      `;
     } else if (slotId === 'sidebar') {
       wrapper.innerHTML = `
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 p-4 shadow-sm flex flex-col items-center">
