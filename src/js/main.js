@@ -1,8 +1,7 @@
+// src/js/main.js
 import { TOOLS, getTool, CATEGORIES } from './tools.js';
 import { syncRemoteSponsor, applySponsors } from './sponsor.js';
-import { trackEvent } from './tracker.js'; // <-- TAMBAHKAN BARIS INI
-import { TOOLS, getTool, CATEGORIES } from './tools.js';
-import { syncRemoteSponsor, applySponsors } from './sponsor.js';
+import { trackEvent } from './tracker.js';
 
 let activeTool = null;
 let uploadedFiles = [];
@@ -14,6 +13,9 @@ function initApp() {
   renderTools();
   setupDropzone();
   syncRemoteSponsor();
+  
+  // Catat saat aplikasi dibuka
+  trackEvent('app_launched'); 
 }
 
 function renderCategories() {
@@ -138,6 +140,9 @@ async function runTool() {
   document.getElementById('result-section').classList.add('hidden');
   document.getElementById('progress-wrapper').classList.remove('hidden');
 
+  // Catat fitur yang dipakai
+  trackEvent('tool_used', activeTool.id);
+
   try {
     const result = await activeTool.run({
       files: uploadedFiles,
@@ -149,8 +154,16 @@ async function runTool() {
     updateProgress(100);
     document.getElementById('result-meta').textContent = `File siap: ${result.name || 'hasil.pdf'}`;
     document.getElementById('result-section').classList.remove('hidden');
+
+    // Catat jika sukses
+    trackEvent('tool_success', activeTool.id);
+
   } catch (err) {
     alert('Gagal memproses: ' + err.message);
+    
+    // Catat jika error
+    trackEvent('tool_error', activeTool.id);
+    
   } finally {
     btn.disabled = false;
     spinner.classList.add('hidden');
@@ -177,15 +190,6 @@ function downloadResult() {
 
 function toggleDarkMode() {
   document.documentElement.classList.toggle('dark');
-}
-
-function showToast(msg) {
-  const container = document.getElementById('toast-container');
-  const toast = document.createElement('div');
-  toast.className = `px-4 py-3 rounded-xl text-white font-bold text-sm shadow-lg transition-all bg-gray-800`;
-  toast.textContent = msg;
-  container.appendChild(toast);
-  setTimeout(() => toast.remove(), 3000);
 }
 
 initApp();
