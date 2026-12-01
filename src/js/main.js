@@ -70,41 +70,57 @@ function openTool(id) {
   fi.multiple = !!activeTool.multiple;
   fi.value = '';
 
-  document.getElementById('dropzone').classList.remove('hidden');
   document.getElementById('ws-file-section').classList.add('hidden');
   document.getElementById('result-section').classList.add('hidden');
   document.getElementById('progress-wrapper').classList.add('hidden');
   
-  // Render Opsi Tambahan
-  renderOptions(activeTool.id);
+  // Pengaturan Direct Editor (Teks/HTML)
+  if (activeTool.directEditor) {
+    document.getElementById('dropzone').classList.add('hidden');
+    document.getElementById('direct-editor').classList.remove('hidden');
+    document.getElementById('direct-textarea').value = '';
+    document.getElementById('ws-options').innerHTML = '<p class="text-xs text-gray-500">Masukkan konten di kotak teks di atas.</p>';
+  } else {
+    document.getElementById('dropzone').classList.remove('hidden');
+    document.getElementById('direct-editor').classList.add('hidden');
+    renderOptions(activeTool.id);
+  }
   
   window.scrollTo(0, 0);
 }
 
-// === FUNGSI MENAMPILKAN INPUT OPSI DINAMIS ===
 function renderOptions(toolId) {
   const box = document.getElementById('ws-options');
   box.innerHTML = '';
 
-  if (toolId === 'split' || toolId === 'remove') {
-    box.innerHTML = `
-      <label class="block text-sm font-bold mb-2">Halaman (Contoh: 1-3, 5)</label>
-      <input type="text" id="opt-pages" class="w-full p-2.5 rounded-lg border dark:bg-slate-700" value="1" placeholder="1-3, 5" />
-    `;
+  if (['split', 'remove', 'extract'].includes(toolId)) {
+    box.innerHTML = `<label class="block text-sm font-bold mb-2">Halaman (Contoh: 1-3, 5)</label>
+      <input type="text" id="opt-pages" class="w-full p-2.5 rounded-lg border dark:bg-slate-700" value="1" />`;
+  } else if (toolId === 'organize-pages') {
+    box.innerHTML = `<label class="block text-sm font-bold mb-2">Urutan Baru (Contoh: 3,1,2)</label>
+      <input type="text" id="opt-order" class="w-full p-2.5 rounded-lg border dark:bg-slate-700" value="3,1,2" />`;
   } else if (toolId === 'rotate') {
-    box.innerHTML = `
-      <label class="block text-sm font-bold mb-2">Sudut Rotasi</label>
+    box.innerHTML = `<label class="block text-sm font-bold mb-2">Sudut Rotasi</label>
       <select id="opt-angle" class="w-full p-2.5 rounded-lg border dark:bg-slate-700">
-        <option value="90">90° Searah Jarum Jam</option>
-        <option value="180">180° Terbalik</option>
-        <option value="270">270° Berlawanan</option>
-      </select>
-    `;
+        <option value="90">90°</option><option value="180">180°</option><option value="270">270°</option>
+      </select>`;
   } else if (toolId === 'watermark') {
-    box.innerHTML = `
-      <label class="block text-sm font-bold mb-2">Teks Watermark</label>
-      <input type="text" id="opt-text" class="w-full p-2.5 rounded-lg border dark:bg-slate-700" value="RAHASIA" placeholder="Ketik teks..." />
-    `;
+    box.innerHTML = `<label class="block text-sm font-bold mb-2">Teks Watermark</label>
+      <input type="text" id="opt-text" class="w-full p-2.5 rounded-lg border dark:bg-slate-700" value="RAHASIA" />`;
+  } else if (toolId === 'crop') {
+    box.innerHTML = `<label class="block text-sm font-bold mb-2">Margin (mm)</label>
+      <input type="number" id="opt-margin" class="w-full p-2.5 rounded-lg border dark:bg-slate-700" value="10" />`;
+  } else if (toolId === 'metadata') {
+    box.innerHTML = `<label class="block text-sm font-bold mb-2">Judul PDF</label>
+      <input type="text" id="opt-title" class="w-full p-2.5 rounded-lg border dark:bg-slate-700 mb-2" value="Dokumen Saya" />
+      <label class="block text-sm font-bold mb-2">Penulis</label>
+      <input type="text" id="opt-author" class="w-full p-2.5 rounded-lg border dark:bg-slate-700" value="Anonim" />`;
+  } else if (toolId === 'protect') {
+    box.innerHTML = `<label class="block text-sm font-bold mb-2">Password</label>
+      <input type="password" id="opt-password" class="w-full p-2.5 rounded-lg border dark:bg-slate-700" value="123456" />`;
+  } else if (toolId === 'esign') {
+    box.innerHTML = `<label class="block text-sm font-bold mb-2">Teks Tanda Tangan</label>
+      <input type="text" id="opt-signature" class="w-full p-2.5 rounded-lg border dark:bg-slate-700" value="Tanda Tangan Anda" />`;
   } else {
     box.innerHTML = `<p class="text-xs text-gray-500">Alat ini tidak memerlukan pengaturan tambahan.</p>`;
   }
@@ -134,7 +150,6 @@ async function handleFiles(fileList) {
   const files = Array.from(fileList);
   if (!files.length) return;
 
-  // Ambil file pertama jika bukan multiple
   const toProcess = activeTool.multiple ? files : [files[0]];
 
   for (const f of toProcess) {
@@ -156,7 +171,7 @@ function removeFile(index) {
   uploadedFiles.splice(index, 1);
   document.getElementById('file-count').textContent = uploadedFiles.length;
   if (uploadedFiles.length === 0) document.getElementById('ws-file-section').classList.add('hidden');
-  else handleFiles([]); // Re-render
+  else handleFiles([]); // Re-render UI
 }
 
 function clearWorkspaceFiles() {
@@ -166,7 +181,8 @@ function clearWorkspaceFiles() {
 }
 
 async function runTool() {
-  if (!activeTool || uploadedFiles.length === 0) return;
+  if (!activeTool) return;
+  if (!activeTool.directEditor && uploadedFiles.length === 0) return;
   
   const btn = document.getElementById('process-btn');
   const spinner = document.getElementById('btn-spinner');
@@ -178,11 +194,23 @@ async function runTool() {
   document.getElementById('result-section').classList.add('hidden');
   document.getElementById('progress-wrapper').classList.remove('hidden');
 
-  // Kumpulkan opsi dari form dinamis
+  // Kumpulkan semua nilai opsi
   const options = {};
-  if (document.getElementById('opt-pages')) options.range = document.getElementById('opt-pages').value;
+  if (document.getElementById('opt-pages')) options.pages = document.getElementById('opt-pages').value;
+  if (document.getElementById('opt-order')) options.order = document.getElementById('opt-order').value;
   if (document.getElementById('opt-angle')) options.angle = document.getElementById('opt-angle').value;
   if (document.getElementById('opt-text')) options.text = document.getElementById('opt-text').value;
+  if (document.getElementById('opt-margin')) options.margin = document.getElementById('opt-margin').value;
+  if (document.getElementById('opt-title')) options.title = document.getElementById('opt-title').value;
+  if (document.getElementById('opt-author')) options.author = document.getElementById('opt-author').value;
+  if (document.getElementById('opt-password')) options.password = document.getElementById('opt-password').value;
+  if (document.getElementById('opt-signature')) options.signature = document.getElementById('opt-signature').value;
+  
+  // Khusus alat Direct Editor (Teks/HTML)
+  if (activeTool.directEditor) {
+    options.text = document.getElementById('direct-textarea').value;
+    if (!options.text) { alert("Teks tidak boleh kosong!"); btn.disabled = false; spinner.classList.add('hidden'); return; }
+  }
 
   trackEvent('tool_used', activeTool.id);
 
@@ -197,7 +225,6 @@ async function runTool() {
     updateProgress(100);
     document.getElementById('result-meta').textContent = `File siap: ${result.name || 'hasil.pdf'}`;
     document.getElementById('result-section').classList.remove('hidden');
-
     trackEvent('tool_success', activeTool.id);
 
   } catch (err) {
