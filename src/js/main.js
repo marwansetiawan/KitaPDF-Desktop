@@ -8,6 +8,9 @@ let latestResult = null;
 let currentCategory = 'all';
 
 function initApp() {
+  document.getElementById('total-tools-nav').textContent = TOOLS.length;
+  document.getElementById('total-tools-hero').textContent = TOOLS.length;
+  
   renderCategories();
   renderTools();
   setupDropzone();
@@ -19,8 +22,8 @@ function renderCategories() {
   const bar = document.getElementById('category-bar');
   bar.innerHTML = CATEGORIES.map(c => `
     <button onclick="filterCategory('${c.id}')" 
-      class="px-4 py-2 rounded-full text-sm font-semibold transition-colors ${currentCategory === c.id ? 'bg-gray-900 text-white dark:bg-brand-red' : 'bg-white dark:bg-slate-900 border hover:border-gray-300'}">
-      ${c.label}
+      class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors ${currentCategory === c.id ? 'bg-gray-900 text-white dark:bg-brand-red' : 'bg-white dark:bg-slate-900 border text-gray-700 hover:border-gray-300'}">
+      ${c.label} ${c.id === 'all' ? `(${TOOLS.length})` : ''}
     </button>
   `).join('');
 }
@@ -45,10 +48,11 @@ function renderTools() {
   }
 
   grid.innerHTML = filtered.map(t => `
-    <button onclick="openTool('${t.id}')" class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-gray-200 dark:border-slate-800 text-left hover:-translate-y-1 hover:shadow-lg transition-all">
-      <div class="text-3xl mb-3">${t.icon}</div>
-      <h3 class="font-bold text-lg mb-1">${t.title}</h3>
-      <p class="text-sm text-gray-500 line-clamp-2">${t.desc}</p>
+    <button onclick="openTool('${t.id}')" class="tool-card relative bg-white dark:bg-slate-900 p-6 rounded-2xl border border-gray-200/80 dark:border-slate-800 text-left focus:outline-none">
+      ${t.badge ? `<span class="absolute top-4 right-4 text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-red-950 text-brand-red border border-red-100 dark:border-red-900">${t.badge}</span>` : ''}
+      <div class="w-12 h-12 rounded-xl bg-gray-50 dark:bg-slate-800 flex items-center justify-center text-3xl mb-4">${t.icon}</div>
+      <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-1">${t.title}</h3>
+      <p class="text-sm text-gray-500 dark:text-slate-400 leading-relaxed line-clamp-2">${t.desc}</p>
     </button>
   `).join('');
 }
@@ -74,7 +78,6 @@ function openTool(id) {
   document.getElementById('result-section').classList.add('hidden');
   document.getElementById('progress-wrapper').classList.add('hidden');
   
-  // Pengaturan Direct Editor (Teks/HTML)
   if (activeTool.directEditor) {
     document.getElementById('dropzone').classList.add('hidden');
     document.getElementById('direct-editor').classList.remove('hidden');
@@ -85,7 +88,6 @@ function openTool(id) {
     document.getElementById('direct-editor').classList.add('hidden');
     renderOptions(activeTool.id);
   }
-  
   window.scrollTo(0, 0);
 }
 
@@ -93,7 +95,9 @@ function renderOptions(toolId) {
   const box = document.getElementById('ws-options');
   box.innerHTML = '';
 
-  if (['split', 'remove', 'extract'].includes(toolId)) {
+  if (toolId === 'merge') {
+    box.innerHTML = `<p class="text-xs text-gray-500">Gunakan tombol panah naik/turun untuk mengatur urutan penggabungan file PDF.</p>`;
+  } else if (['split', 'remove', 'extract'].includes(toolId)) {
     box.innerHTML = `<label class="block text-sm font-bold mb-2">Halaman (Contoh: 1-3, 5)</label>
       <input type="text" id="opt-pages" class="w-full p-2.5 rounded-lg border dark:bg-slate-700" value="1" />`;
   } else if (toolId === 'organize-pages') {
@@ -158,20 +162,40 @@ async function handleFiles(fileList) {
   }
 
   document.getElementById('ws-file-section').classList.remove('hidden');
+  renderFileList();
+}
+
+function renderFileList() {
   document.getElementById('file-count').textContent = uploadedFiles.length;
   document.getElementById('file-list').innerHTML = uploadedFiles.map((f, i) => `
     <li class="flex justify-between items-center p-3 bg-white dark:bg-slate-800 rounded-lg border">
-      <span class="text-sm font-semibold truncate max-w-[80%]">${f.name} (${(f.size/1024).toFixed(1)} KB)</span>
-      <button onclick="removeFile(${i})" class="text-red-500 hover:text-red-700 text-xs font-bold bg-red-50 p-1.5 rounded">Hapus</button>
+      <div class="flex items-center gap-3 truncate">
+        ${activeTool.multiple ? `
+          <div class="flex flex-col gap-1">
+            <button onclick="moveFile(${i}, -1)" class="text-gray-400 hover:text-brand-red text-xs">▲</button>
+            <button onclick="moveFile(${i}, 1)" class="text-gray-400 hover:text-brand-red text-xs">▼</button>
+          </div>
+        ` : ''}
+        <span class="text-sm font-semibold truncate max-w-[200px] sm:max-w-xs">${f.name}</span>
+        <span class="text-xs text-gray-400">(${(f.size/1024).toFixed(1)} KB)</span>
+      </div>
+      <button onclick="removeFile(${i})" class="text-red-500 hover:text-red-700 text-xs font-bold bg-red-50 px-2 py-1 rounded">Hapus</button>
     </li>
   `).join('');
 }
 
+function moveFile(index, dir) {
+  if (index + dir < 0 || index + dir >= uploadedFiles.length) return;
+  const temp = uploadedFiles[index];
+  uploadedFiles[index] = uploadedFiles[index + dir];
+  uploadedFiles[index + dir] = temp;
+  renderFileList();
+}
+
 function removeFile(index) {
   uploadedFiles.splice(index, 1);
-  document.getElementById('file-count').textContent = uploadedFiles.length;
   if (uploadedFiles.length === 0) document.getElementById('ws-file-section').classList.add('hidden');
-  else handleFiles([]); // Re-render UI
+  else renderFileList();
 }
 
 function clearWorkspaceFiles() {
@@ -194,7 +218,6 @@ async function runTool() {
   document.getElementById('result-section').classList.add('hidden');
   document.getElementById('progress-wrapper').classList.remove('hidden');
 
-  // Kumpulkan semua nilai opsi
   const options = {};
   if (document.getElementById('opt-pages')) options.pages = document.getElementById('opt-pages').value;
   if (document.getElementById('opt-order')) options.order = document.getElementById('opt-order').value;
@@ -206,7 +229,6 @@ async function runTool() {
   if (document.getElementById('opt-password')) options.password = document.getElementById('opt-password').value;
   if (document.getElementById('opt-signature')) options.signature = document.getElementById('opt-signature').value;
   
-  // Khusus alat Direct Editor (Teks/HTML)
   if (activeTool.directEditor) {
     options.text = document.getElementById('direct-textarea').value;
     if (!options.text) { alert("Teks tidak boleh kosong!"); btn.disabled = false; spinner.classList.add('hidden'); return; }
@@ -223,9 +245,20 @@ async function runTool() {
     
     latestResult = result;
     updateProgress(100);
-    document.getElementById('result-meta').textContent = `File siap: ${result.name || 'hasil.pdf'}`;
+    
+    // Hitung ukuran output
+    const sizeKB = (result.bytes.byteLength / 1024).toFixed(2);
+    let metaText = `File siap diunduh (${sizeKB} KB)`;
+    if (activeTool.id === 'merge') metaText = `${uploadedFiles.length} file PDF digabung menjadi ${sizeKB} KB`;
+    
+    document.getElementById('result-meta').textContent = metaText;
     document.getElementById('result-section').classList.remove('hidden');
     trackEvent('tool_success', activeTool.id);
+
+    // Auto Download
+    if (document.getElementById('auto-download').checked) {
+      downloadResult();
+    }
 
   } catch (err) {
     alert('Gagal memproses: ' + err.message);
@@ -268,3 +301,4 @@ window.downloadResult = downloadResult;
 window.toggleDarkMode = toggleDarkMode;
 window.removeFile = removeFile;
 window.clearWorkspaceFiles = clearWorkspaceFiles;
+window.moveFile = moveFile;
