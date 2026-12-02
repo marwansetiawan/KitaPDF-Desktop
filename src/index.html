@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KitaPDF — Semua Alat PDF Portable Gratis, lengkap dan Privat</title>
+  <title>KitaPDF — All-in-One FREE PDF Tools Online | 100% Secure</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="libs/pdf-lib.min.js"></script>
   <script src="libs/pdf.min.js"></script>
@@ -39,17 +39,17 @@
       </button>
 
       <nav class="hidden xl:flex items-center gap-1 text-sm font-semibold text-gray-700 dark:text-slate-200">
-        <button onclick="openTool('merge')" class="px-3 py-2 rounded-lg hover:bg-gray-100 hover:text-brand-red">Gabung PDF</button>
-        <button onclick="openTool('split')" class="px-3 py-2 rounded-lg hover:bg-gray-100 hover:text-brand-red">Pisah PDF</button>
-        <button onclick="openTool('compress')" class="px-3 py-2 rounded-lg hover:bg-gray-100 hover:text-brand-red">Kompres PDF</button>
-        <button onclick="openTool('img2pdf')" class="px-3 py-2 rounded-lg hover:bg-gray-100 hover:text-brand-red">Konversi ke PDF</button>
-        <button onclick="openTool('pdf2word')" class="px-3 py-2 rounded-lg hover:bg-gray-100 hover:text-brand-red">Konversi dari PDF</button>
-        <button onclick="goHome('all')" class="px-3 py-2 rounded-lg text-brand-red bg-red-50 dark:bg-red-950/50">Semua Alat PDF (<span id="total-tools-nav">26</span>)</button>
+        <button onclick="openTool('merge')" class="px-3 py-2 rounded-lg hover:bg-gray-100 hover:text-brand-red">Merge PDF</button>
+        <button onclick="openTool('split')" class="px-3 py-2 rounded-lg hover:bg-gray-100 hover:text-brand-red">Split PDF</button>
+        <button onclick="openTool('compress')" class="px-3 py-2 rounded-lg hover:bg-gray-100 hover:text-brand-red">Compress PDF</button>
+        <button onclick="openTool('img2pdf')" class="px-3 py-2 rounded-lg hover:bg-gray-100 hover:text-brand-red">Convert to PDF</button>
+        <button onclick="openTool('pdf2word')" class="px-3 py-2 rounded-lg hover:bg-gray-100 hover:text-brand-red">Convert from PDF</button>
+        <button onclick="goHome('all')" class="px-3 py-2 rounded-lg text-brand-red bg-red-50 dark:bg-red-950/50">All PDF Tools (<span id="total-tools-nav">27</span>)</button>
       </nav>
 
       <div class="flex items-center gap-2">
         <div class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-          🔒 100% Lokal di Browser
+          🔒 100% Local Processing
         </div>
         <button onclick="toggleDarkMode()" class="p-2 rounded-xl border bg-white dark:bg-slate-800">🌙</button>
       </div>
@@ -60,20 +60,19 @@
   <main id="home-view" class="flex-1 max-w-7xl w-full mx-auto px-4 py-8">
     <section class="text-center max-w-3xl mx-auto mb-7">
       <h1 class="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-gray-900 dark:text-white tracking-tight leading-tight">
-        Semua alat yang Anda butuhkan untuk <span class="text-brand-red">bekerja dengan PDF</span> di satu tempat
+        Every tool you need to work with <span class="text-brand-red">PDFs in one place</span>
       </h1>
       <p class="mt-3.5 text-base sm:text-lg text-gray-600 dark:text-slate-300 leading-relaxed">
-        <span id="total-tools-hero">26</span> alat PDF lengkap di ujung jari Anda. Semuanya <strong>100% GRATIS</strong>, berjalan langsung di browser laptop/HP Anda tanpa upload ke server luar.
+        <span id="total-tools-hero">27</span> PDF tools at your fingertips. All are <strong>100% FREE</strong>, running directly in your browser without uploading to external servers.
       </p>
     </section>
 
-    <!-- SPONSOR SLOT 1: TOP -->
     <div id="sponsor-wrapper-top" class="hidden my-6 flex flex-col items-center justify-center w-full max-w-[970px] mx-auto"></div>
 
     <section class="mb-8 space-y-4">
       <div class="max-w-md mx-auto relative">
         <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><path stroke-linecap="round" d="M21 21l-4.35-4.35"></path></svg>
-        <input id="search-input" type="text" placeholder="Cari alat PDF (misal: Gabung, Word, Kompres, Crop)..." class="w-full pl-10 pr-4 py-2.5 rounded-full bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-sm focus:outline-none focus:border-brand-red" oninput="renderTools()" />
+        <input id="search-input" type="text" placeholder="Search for PDF tools (e.g., Merge, Word, Compress, Crop)..." class="w-full pl-10 pr-4 py-2.5 rounded-full bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-sm focus:outline-none focus:border-brand-red" oninput="renderTools()" />
       </div>
 
       <div id="category-bar" class="flex flex-wrap items-center justify-center gap-2"></div>
@@ -87,11 +86,11 @@
     <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
       <button onclick="goHome()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 text-sm font-semibold hover:bg-gray-50">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
-        Kembali ke Semua Alat
+        Back to All Tools
       </button>
       <div class="flex items-center gap-2 text-xs text-gray-500 bg-white px-3.5 py-2 rounded-xl border">
         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-        100% Diproses Secara Lokal di Perangkat Anda
+        100% Processed Locally on Your Device
       </div>
     </div>
 
@@ -105,35 +104,31 @@
           </div>
         </div>
 
-        <!-- Dropzone -->
         <div id="dropzone" class="border-2 border-dashed border-gray-300 rounded-2xl bg-[#F5F5FA]/70 p-10 text-center cursor-pointer transition-all hover:border-brand-red">
           <input id="file-input" type="file" class="hidden" />
           <div class="mx-auto w-14 h-14 rounded-2xl bg-red-100 text-brand-red flex items-center justify-center mb-4">
             <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" /></svg>
           </div>
-          <button type="button" class="px-6 py-3.5 rounded-xl bg-brand-red text-white font-bold text-base shadow-md">Pilih File dari Perangkat</button>
-          <p id="dropzone-hint" class="mt-3 text-sm text-gray-500 font-medium">atau seret dan lepaskan file di sini</p>
+          <button type="button" class="px-6 py-3.5 rounded-xl bg-brand-red text-white font-bold text-base shadow-md">Select File from Device</button>
+          <p id="dropzone-hint" class="mt-3 text-sm text-gray-500 font-medium">or drag and drop files here</p>
         </div>
 
-        <!-- Direct Editor -->
         <div id="direct-editor" class="hidden mt-6">
-          <textarea id="direct-textarea" rows="8" class="w-full p-4 rounded-xl border font-mono text-sm dark:bg-slate-800" placeholder="Ketik atau tempel konten di sini..."></textarea>
+          <textarea id="direct-textarea" rows="8" class="w-full p-4 rounded-xl border font-mono text-sm dark:bg-slate-800" placeholder="Type or paste content here..."></textarea>
         </div>
 
-        <!-- File List & Options -->
         <div id="ws-file-section" class="hidden mt-7 space-y-6">
           <div class="flex items-center justify-between pb-3 border-b">
-            <h3 class="text-sm font-bold uppercase text-gray-500">Dokumen Aktif (<span id="file-count">0</span>)</h3>
+            <h3 class="text-sm font-bold uppercase text-gray-500">Active Documents (<span id="file-count">0</span>)</h3>
             <button onclick="clearWorkspaceFiles()" class="text-xs font-semibold text-gray-500 hover:text-red-600">Reset</button>
           </div>
           <ul id="file-list" class="space-y-2.5"></ul>
           <div id="ws-options" class="p-5 rounded-2xl bg-[#F5F5FA] border"></div>
         </div>
 
-        <!-- Progress -->
         <div id="progress-wrapper" class="hidden mt-6 space-y-2">
           <div class="flex justify-between text-xs font-semibold">
-            <span id="progress-label">Memproses...</span>
+            <span id="progress-label">Processing...</span>
             <span id="progress-pct">0%</span>
           </div>
           <div class="w-full h-2.5 bg-gray-200 rounded-full overflow-hidden">
@@ -141,20 +136,18 @@
           </div>
         </div>
 
-        <!-- Actions -->
         <div class="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <label class="inline-flex items-center gap-2.5 text-sm text-gray-600 cursor-pointer">
             <input id="auto-download" type="checkbox" checked class="w-4 h-4 rounded text-brand-red" />
-            <span>Unduh otomatis setelah selesai</span>
+            <span>Auto-download when finished</span>
           </label>
           <button id="process-btn" onclick="runTool()" class="px-7 py-4 rounded-xl bg-brand-red text-white font-bold shadow-lg hover:bg-red-700 disabled:opacity-60 flex items-center gap-2.5">
             <span id="btn-spinner" class="hidden w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-            <span id="btn-label">Proses PDF</span>
+            <span id="btn-label">Process PDF</span>
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
           </button>
         </div>
 
-        <!-- Result Area -->
         <div id="result-section" class="hidden mt-8 p-6 rounded-2xl bg-emerald-50 border border-emerald-200">
           <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
             <div class="md:col-span-7 space-y-4">
@@ -163,13 +156,13 @@
                   <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                 </div>
                 <div>
-                  <h4 class="text-lg font-bold text-emerald-950">Selesai! Dokumen Anda siap.</h4>
+                  <h4 class="text-lg font-bold text-emerald-950">Success! Your document is ready.</h4>
                   <p id="result-meta" class="text-sm text-emerald-800 mt-1"></p>
                 </div>
               </div>
               <button onclick="downloadResult()" class="px-6 py-3.5 rounded-xl bg-brand-red text-white font-bold text-sm shadow-md inline-flex items-center gap-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" /></svg>
-                Unduh File Hasil
+                Download Result File
               </button>
             </div>
             <div id="sponsor-wrapper-result" class="hidden md:col-span-5 flex justify-center"></div>
@@ -183,65 +176,65 @@
         <div class="bg-white dark:bg-slate-900 rounded-2xl border p-5 shadow-sm space-y-2.5">
           <h4 class="text-sm font-bold flex items-center gap-2">
             <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
-            Privasi & Kecepatan Lokal
+            Privacy & Local Speed
           </h4>
-          <p class="text-xs text-gray-500 leading-relaxed">Seluruh pemrosesan dilakukan di memori browser laptop/HP Anda. Dokumen rahasia Anda tidak pernah dikirim ke server pihak ketiga.</p>
+          <p class="text-xs text-gray-500 leading-relaxed">All processing is done in your browser's memory. Your confidential documents are never sent to third-party servers.</p>
         </div>
       </aside>
     </div>
   </section>
 
-  <!-- MODAL TENTANG -->
+  <!-- MODAL ABOUT -->
   <div id="about-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 border rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5">
       <div class="flex items-center justify-between border-b pb-3.5">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-lg bg-brand-red flex items-center justify-center text-white font-extrabold text-xs">PDF</div>
           <div>
-            <h3 class="text-lg font-extrabold text-gray-900 dark:text-white">Tentang & Hak Cipta</h3>
-            <p class="text-xs text-gray-500">KitaPDF — Utilitas PDF Lokal 100% Client-Side</p>
+            <h3 class="text-lg font-extrabold text-gray-900 dark:text-white">About & Copyright</h3>
+            <p class="text-xs text-gray-500">KitaPDF — 100% Client-Side Local PDF Utility</p>
           </div>
         </div>
         <button onclick="document.getElementById('about-modal').classList.add('hidden')" class="text-2xl text-gray-400 hover:text-gray-700">&times;</button>
       </div>
       <div class="space-y-3.5 text-sm text-gray-600 dark:text-slate-300">
         <div class="p-4 rounded-xl bg-[#F5F5FA] dark:bg-slate-800 border">
-          <p class="text-xs uppercase font-bold text-gray-400">Pencipta & Pemegang Hak Cipta</p>
+          <p class="text-xs uppercase font-bold text-gray-400">Creator & Copyright Holder</p>
           <p class="text-base font-extrabold text-gray-900 dark:text-white mt-1">Marwan Setiawan, 2026</p>
-          <p class="text-xs mt-1">&copy; 2026 Marwan Setiawan. Seluruh Hak Cipta Dilindungi Undang-Undang (UU No. 28 Tahun 2014 tentang Hak Cipta).</p>
+          <p class="text-xs mt-1">&copy; 2026 Marwan Setiawan. All Rights Reserved.</p>
         </div>
         <div>
-          <h4 class="font-bold text-gray-900 dark:text-white text-xs uppercase mb-1">Jaminan Privasi Pemrosesan Lokal</h4>
-          <p class="text-xs">Seluruh 26 fitur pengolahan PDF dieksekusi sepenuhnya di memori browser perangkat pengguna (100% client-side). Tidak ada dokumen yang dikirim, disimpan, maupun diproses pada server eksternal.</p>
+          <h4 class="font-bold text-gray-900 dark:text-white text-xs uppercase mb-1">Local Processing Privacy Guarantee</h4>
+          <p class="text-xs">All 27 PDF processing features are executed entirely within the user's browser memory (100% client-side). No documents are sent, stored, or processed on external servers.</p>
         </div>
       </div>
       <div class="flex justify-end pt-2">
-        <button onclick="document.getElementById('about-modal').classList.add('hidden')" class="px-5 py-2.5 rounded-xl bg-gray-900 text-white text-xs font-bold">Tutup</button>
+        <button onclick="document.getElementById('about-modal').classList.add('hidden')" class="px-5 py-2.5 rounded-xl bg-gray-900 text-white text-xs font-bold">Close</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL IKLAN -->
+  <!-- MODAL ADVERTISE -->
   <div id="advertise-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 border rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-5">
       <div class="flex items-center justify-between border-b pb-3.5">
         <div>
-          <h3 class="text-lg font-extrabold text-gray-900 dark:text-white">Pasang Iklan di KitaPDF</h3>
-          <p class="text-xs text-gray-500">Promosikan produk, jasa, atau brand Anda kepada pengguna aktif KitaPDF.</p>
+          <h3 class="text-lg font-extrabold text-gray-900 dark:text-white">Advertise on KitaPDF</h3>
+          <p class="text-xs text-gray-500">Promote your products, services, or brand to active KitaPDF users.</p>
         </div>
         <button onclick="document.getElementById('advertise-modal').classList.add('hidden')" class="text-2xl text-gray-400 hover:text-gray-700">&times;</button>
       </div>
       <div class="space-y-3 text-xs text-gray-600 dark:text-slate-300">
-        <p>Tersedia <strong>4 titik penempatan sponsor strategis</strong>, mendukung banner gambar maupun text card:</p>
+        <p>We offer <strong>4 strategic sponsor placement spots</strong>, supporting image banners and text cards:</p>
         <ul class="space-y-2">
-          <li class="p-3 rounded-xl bg-[#F5F5FA] border"><strong>1. Top Sponsor Banner (728×90 px)</strong><br>Tampil tepat di bagian atas halaman utama.</li>
-          <li class="p-3 rounded-xl bg-[#F5F5FA] border"><strong>2. In-Feed Native Banner</strong><br>Menyatu rapi di tengah grid katalog alat.</li>
-          <li class="p-3 rounded-xl bg-[#F5F5FA] border"><strong>3. Workspace Sticky Sidebar (300×250 px)</strong><br>Selalu terlihat di sisi kanan layar saat pengguna mengolah dokumen.</li>
-          <li class="p-3 rounded-xl bg-[#F5F5FA] border"><strong>4. Download Result Card (300×160 px)</strong><br>Tampil berdampingan dengan tombol unduh saat dokumen selesai diproses.</li>
+          <li class="p-3 rounded-xl bg-[#F5F5FA] border"><strong>1. Top Sponsor Banner (728×90 px)</strong><br>Displayed at the very top of the homepage.</li>
+          <li class="p-3 rounded-xl bg-[#F5F5FA] border"><strong>2. In-Feed Native Banner</strong><br>Blends neatly into the middle of the tool catalog grid.</li>
+          <li class="p-3 rounded-xl bg-[#F5F5FA] border"><strong>3. Workspace Sticky Sidebar (300×250 px)</strong><br>Always visible on the right side of the screen while processing documents.</li>
+          <li class="p-3 rounded-xl bg-[#F5F5FA] border"><strong>4. Download Result Card (300×160 px)</strong><br>Appears alongside the download button when processing is complete.</li>
         </ul>
         <div id="contact-pengelola-box" class="hidden mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold uppercase text-emerald-800">Kontak Resmi Pengelola KitaPDF</span>
+            <span class="text-xs font-extrabold uppercase text-emerald-800">Official Contact of KitaPDF Manager</span>
             <span class="text-[11px] font-semibold text-emerald-700">Marwan Setiawan</span>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-emerald-100">
@@ -249,20 +242,20 @@
               <span class="block text-[10px] font-bold uppercase text-gray-400">Email</span>
               <span class="text-xs font-mono font-bold text-gray-900">marwan.cm@gmail.com</span>
             </div>
-            <a href="mailto:marwan.cm@gmail.com?subject=Penawaran%20Pasang%20Iklan%20KitaPDF" class="px-2.5 py-1.5 rounded-lg bg-brand-red text-white text-[11px] font-bold">Kirim Email</a>
+            <a href="mailto:marwan.cm@gmail.com?subject=KitaPDF%20Ad%20Inquiry" class="px-2.5 py-1.5 rounded-lg bg-brand-red text-white text-[11px] font-bold">Send Email</a>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-emerald-100">
             <div>
               <span class="block text-[10px] font-bold uppercase text-gray-400">WhatsApp</span>
               <span class="text-xs font-mono font-bold text-gray-900">628561438718</span>
             </div>
-            <a href="https://wa.me/628561438718?text=Halo%20Marwan%2C%20saya%20tertarik%20pasang%20iklan%20di%20KitaPDF." target="_blank" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Chat WA</a>
+            <a href="https://wa.me/628561438718?text=Hi%20Marwan%2C%20I%20am%20interested%20in%20advertising%20on%20KitaPDF." target="_blank" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Chat WA</a>
           </div>
         </div>
       </div>
       <div class="flex justify-end gap-2.5 pt-2 border-t">
-        <button onclick="document.getElementById('advertise-modal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl border text-xs font-bold text-gray-600">Tutup</button>
-        <button id="btn-show-contact" onclick="document.getElementById('contact-pengelola-box').classList.remove('hidden'); this.classList.add('hidden');" class="px-5 py-2.5 rounded-xl bg-brand-red text-white text-xs font-bold">Hubungi Pengelola</button>
+        <button onclick="document.getElementById('advertise-modal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl border text-xs font-bold text-gray-600">Close</button>
+        <button id="btn-show-contact" onclick="document.getElementById('contact-pengelola-box').classList.remove('hidden'); this.classList.add('hidden');" class="px-5 py-2.5 rounded-xl bg-brand-red text-white text-xs font-bold">Contact Manager</button>
       </div>
     </div>
   </div>
@@ -273,12 +266,12 @@
       <div class="flex flex-col sm:flex-row items-center gap-2">
         <span class="font-bold text-gray-800 dark:text-white">Kita<span class="text-brand-red">PDF</span></span>
         <span class="hidden sm:inline">&bull;</span>
-        <span class="text-xs">&copy; 2026 <strong>Marwan Setiawan</strong>. Seluruh Hak Cipta Dilindungi Undang-Undang.</span>
+        <span class="text-xs">&copy; 2026 <strong>Marwan Setiawan</strong>. All Rights Reserved.</span>
       </div>
       <div class="flex gap-4 text-xs">
-        <button onclick="document.getElementById('about-modal').classList.remove('hidden')" class="font-semibold text-gray-700 hover:text-brand-red">Tentang & Hak Cipta</button>
+        <button onclick="document.getElementById('about-modal').classList.remove('hidden')" class="font-semibold text-gray-700 hover:text-brand-red">About & Copyright</button>
         <span>&bull;</span>
-        <button onclick="document.getElementById('advertise-modal').classList.remove('hidden')" class="font-semibold text-brand-red hover:underline">Pasang Iklan</button>
+        <button onclick="document.getElementById('advertise-modal').classList.remove('hidden')" class="font-semibold text-brand-red hover:underline">Advertise</button>
       </div>
     </div>
   </footer>
