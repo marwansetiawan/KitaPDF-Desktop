@@ -1,5 +1,12 @@
 export default {
-  id: 'ocr', title: 'OCR PDF', desc: 'Ekstrak teks dari PDF hasil scan (Gambar ke Teks).', category: 'optimize', multiple: false, accept: 'application/pdf', icon: '🔍', badge: 'Baru',
+  id: 'ocr', 
+  title: 'OCR PDF', 
+  desc: 'Extract text from scanned PDFs using Optical Character Recognition.', 
+  category: 'optimize', 
+  multiple: false, 
+  accept: 'application/pdf', 
+  icon: '🔍', 
+  badge: 'New',
   async run({ files, onProgress }) {
     const pdf = await pdfjsLib.getDocument({ data: files[0].buffer }).promise;
     let fullText = '';
@@ -9,9 +16,12 @@ export default {
       const canvas = document.createElement('canvas');
       canvas.width = viewport.width; canvas.height = viewport.height;
       await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-      const { data: { text } } = await Tesseract.recognize(canvas, 'eng+ind', { logger: m => onProgress(((i - 1 + m.progress) / pdf.numPages) * 100) });
+      
+      const { data: { text } } = await Tesseract.recognize(canvas, 'eng', { 
+        logger: m => onProgress(((i - 1 + m.progress) / pdf.numPages) * 100) 
+      });
       fullText += text + '\n\n';
     }
-    return { bytes: new TextEncoder().encode(fullText), name: 'Hasil_OCR.txt' };
+    return { bytes: new TextEncoder().encode(fullText), name: 'OCR_Result.txt' };
   }
 };
