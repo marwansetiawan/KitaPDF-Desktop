@@ -1,0 +1,13 @@
+const { PDFDocument } = PDFLib;
+export default {
+  id: 'crop', title: 'Pangkas PDF', desc: 'Potong margin halaman PDF (dalam milimeter).', category: 'edit', multiple: false, accept: 'application/pdf', icon: '✂️',
+  async run({ files, options }) {
+    const pdf = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
+    const margin = parseInt(options.margin || '10');
+    pdf.getPages().forEach(page => {
+      const { width, height } = page.getSize();
+      page.setCropBox(margin, margin, width - (margin * 2), height - (margin * 2));
+    });
+    return { bytes: await pdf.save(), name: 'PDF_Dipangkas.pdf' };
+  }
+};
