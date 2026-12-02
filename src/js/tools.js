@@ -35,12 +35,14 @@ export const TOOLS = [
 ];
 
 export const getTool = (id) => TOOLS.find(t => t.id === id);
+
+// Kategori versi Bahasa Inggris
 export const CATEGORIES = [
-  { id: 'all', label: 'Semua' },
-  { id: 'organize', label: 'Organisir PDF' },
-  { id: 'optimize', label: 'Optimasi & Perbaikan' },
-  { id: 'convert-to', label: 'Konversi ke PDF' },
-  { id: 'convert-from', label: 'Konversi dari PDF' },
-  { id: 'edit', label: 'Edit & Keamanan' },
-  { id: 'security', label: 'Keamanan Lanjutan' }
+  { id: 'all', label: 'All Tools' },
+  { id: 'organize', label: 'Organize PDF' },
+  { id: 'optimize', label: 'Optimize & Repair' },
+  { id: 'convert-to', label: 'Convert to PDF' },
+  { id: 'convert-from', label: 'Convert from PDF' },
+  { id: 'edit', label: 'Edit & Security' },
+  { id: 'security', label: 'Advanced Security' }
 ];
