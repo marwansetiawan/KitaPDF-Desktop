@@ -1,5 +1,11 @@
 export default {
-  id: 'pdf2img', title: 'PDF ke JPG', desc: 'Ubah setiap halaman PDF menjadi gambar JPG (ZIP).', category: 'convert-from', multiple: false, accept: 'application/pdf', icon: '🖼️',
+  id: 'pdf2img', 
+  title: 'PDF to JPG', 
+  desc: 'Convert each PDF page into a JPG image (ZIP).', 
+  category: 'convert-from', 
+  multiple: false, 
+  accept: 'application/pdf', 
+  icon: '🖼️',
   async run({ files, onProgress }) {
     const pdf = await pdfjsLib.getDocument({ data: files[0].buffer }).promise;
     const zip = new JSZip();
@@ -10,10 +16,10 @@ export default {
       canvas.width = viewport.width; canvas.height = viewport.height;
       await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
-      zip.file(`halaman-${i}.jpg`, blob);
+      zip.file(`page-${i}.jpg`, blob);
       onProgress((i / pdf.numPages) * 100);
     }
     const zipBlob = await zip.generateAsync({ type: 'blob' });
-    return { bytes: await zipBlob.arrayBuffer(), name: 'PDF_ke_Gambar.zip' };
+    return { bytes: await zipBlob.arrayBuffer(), name: 'PDF_to_Images.zip' };
   }
 };
