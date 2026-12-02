@@ -1,5 +1,11 @@
 export default {
-  id: 'pdf2txt', title: 'PDF ke Teks', desc: 'Ekstrak semua teks dari dokumen PDF.', category: 'convert-from', multiple: false, accept: 'application/pdf', icon: '📃',
+  id: 'pdf2txt', 
+  title: 'PDF to Text', 
+  desc: 'Extract all raw text from a PDF document.', 
+  category: 'convert-from', 
+  multiple: false, 
+  accept: 'application/pdf', 
+  icon: '📃',
   async run({ files }) {
     const pdf = await pdfjsLib.getDocument({ data: files[0].buffer }).promise;
     let text = '';
@@ -7,6 +13,6 @@ export default {
       const content = await (await pdf.getPage(i)).getTextContent();
       text += content.items.map(item => item.str).join(' ') + '\n\n';
     }
-    return { bytes: new TextEncoder().encode(text), name: 'Ekstrak_Teks.txt' };
+    return { bytes: new TextEncoder().encode(text), name: 'Extracted_Text.txt' };
   }
 };
