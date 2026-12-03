@@ -7,7 +7,7 @@ export default {
   accept: 'application/pdf', 
   icon: '🔍', 
   badge: 'New',
-  async run({ files, onProgress }) {
+  async run({ files, options, onProgress }) {
     const pdf = await pdfjsLib.getDocument({ data: files[0].buffer }).promise;
     let fullText = '';
     for (let i = 1; i <= pdf.numPages; i++) {
@@ -17,7 +17,7 @@ export default {
       canvas.width = viewport.width; canvas.height = viewport.height;
       await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
       
-      const { data: { text } } = await Tesseract.recognize(canvas, 'eng', { 
+      const { data: { text } } = await Tesseract.recognize(canvas, options.ocrLang || 'eng', {
         logger: m => onProgress(((i - 1 + m.progress) / pdf.numPages) * 100) 
       });
       fullText += text + '\n\n';

@@ -1,3 +1,5 @@
+import { parsePageRanges } from '../page-ranges.js';
+
 const { PDFDocument } = PDFLib;
 
 export default {
@@ -10,10 +12,10 @@ export default {
   icon: '🗑️',
   async run({ files, options }) {
     const src = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
-    const indicesToRemove = (options.pages || '').split(',').map(n => parseInt(n) - 1);
+    const indicesToRemove = new Set(parsePageRanges(options.pages || '', src.getPageCount()));
     const out = await PDFDocument.create();
     
-    const validIndices = src.getPageIndices().filter(i => !indicesToRemove.includes(i));
+    const validIndices = src.getPageIndices().filter(i => !indicesToRemove.has(i));
     if (validIndices.length === 0) throw new Error("You cannot remove all pages.");
     
     const pages = await out.copyPages(src, validIndices);
