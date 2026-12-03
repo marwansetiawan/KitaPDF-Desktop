@@ -6,6 +6,23 @@ let activeTool = null;
 let uploadedFiles = [];
 let latestResult = null;
 let currentCategory = 'all';
+const esignPreview = {
+  pdf: null,
+  loadingTask: null,
+  renderTask: null,
+  pageNumber: 1,
+  pageCount: 0,
+  generation: 0,
+  renderGeneration: 0,
+  viewport: null,
+  stage: null,
+  canvas: null,
+  overlay: null,
+  resizeObserver: null,
+  signatureUrl: null,
+  signatureFile: null,
+  signatureAspectRatio: 1
+};
 
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -110,6 +127,9 @@ function openTool(id) {
   activeTool = getTool(id);
   if (!activeTool) return;
 
+  if (activeTool.id !== 'esign') {
+    clearEsignDocumentPreview().catch(error => showToast(`Unable to close the E-Sign preview: ${error.message}`, 'error'));
+  }
   uploadedFiles = [];
   latestResult = null;
 
@@ -278,6 +298,7 @@ function renderOptions(toolId) {
             <option value="top-left">Top Left</option>
             <option value="top-center">Top Center</option>
             <option value="center">Center</option>
+            <option value="custom">Custom (drag on preview)</option>
           </select>
         </div>
         <div id="opt-sign-text-size-wrap">
@@ -300,6 +321,26 @@ function renderOptions(toolId) {
       <div id="opt-sign-pages-wrap" class="hidden mt-3">
         <label class="block text-sm font-bold mb-2">Pages (e.g., 1-3, 5)</label>
         <input type="text" id="opt-sign-pages" class="${inputCls}" value="1" />
+      </div>
+      <div class="mt-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <p class="text-sm font-bold">Position on PDF</p>
+            <p class="text-[11px] text-gray-500 dark:text-slate-400">Drag the signature to place it. The position is reused on every selected page.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="esign-preview-prev" aria-label="Previous preview page" class="px-2.5 py-1 rounded border border-gray-200 dark:border-slate-600 text-sm disabled:opacity-40">‹</button>
+            <span id="esign-preview-page-label" class="text-xs text-gray-600 dark:text-slate-300">No PDF loaded</span>
+            <button type="button" id="esign-preview-next" aria-label="Next preview page" class="px-2.5 py-1 rounded border border-gray-200 dark:border-slate-600 text-sm disabled:opacity-40">›</button>
+          </div>
+        </div>
+        <p id="esign-preview-status" role="status" class="py-8 text-center text-xs text-gray-500 dark:text-slate-400">Upload a PDF to preview and place your signature.</p>
+        <div id="esign-preview-stage" class="hidden relative mx-auto max-w-full w-fit overflow-hidden rounded-lg border border-gray-300 dark:border-slate-600 bg-white shadow-sm">
+          <canvas id="esign-preview-canvas" class="block h-auto max-w-full"></canvas>
+          <div id="esign-signature-overlay" role="button" tabindex="0" aria-label="Drag to position the signature" class="absolute z-10 flex items-center justify-center overflow-hidden rounded border-2 border-dashed border-brand-red bg-red-50/20 text-center text-blue-900 cursor-move select-none" style="touch-action:none"></div>
+        </div>
+        <input type="hidden" id="opt-sign-x-ratio" />
+        <input type="hidden" id="opt-sign-y-ratio" />
       </div>`);
   } else if (toolId === 'ocr') {
     box.innerHTML = `
@@ -326,7 +367,10 @@ function renderOptions(toolId) {
   } else {
     box.innerHTML = `<p class="text-xs text-gray-500 dark:text-slate-400">This tool does not require additional settings.</p>`;
   }
-  if (toolId === 'esign') setupSignaturePad();
+  if (toolId === 'esign') {
+    setupSignaturePad();
+    setupEsignPlacement();
+  }
 }
 
 function setupSignaturePad() {
@@ -368,17 +412,362 @@ function setupSignaturePad() {
     context.stroke();
   });
   const stopDrawing = () => { drawing = false; };
-  canvas.addEventListener('pointerup', stopDrawing);
+  canvas.addEventListener('pointerup', () => {
+    stopDrawing();
+    refreshEsignSignatureOverlay();
+  });
   canvas.addEventListener('pointercancel', stopDrawing);
   canvas.addEventListener('lostpointercapture', stopDrawing);
 
   document.getElementById('clear-signature-pad')?.addEventListener('click', () => {
     context.clearRect(0, 0, canvas.width, canvas.height);
     delete canvas.dataset.hasSignature;
+    refreshEsignSignatureOverlay();
   });
 }
 
+function setupEsignPlacement() {
+  const stage = document.getElementById('esign-preview-stage');
+  const canvas = document.getElementById('esign-preview-canvas');
+  const overlay = document.getElementById('esign-signature-overlay');
+  if (!stage || !canvas || !overlay) return;
+
+  esignPreview.resizeObserver?.disconnect();
+  esignPreview.stage = stage;
+  esignPreview.canvas = canvas;
+  esignPreview.overlay = overlay;
+  esignPreview.resizeObserver = new ResizeObserver(updateEsignOverlayGeometry);
+
+  const position = document.getElementById('opt-sign-position');
+  position?.addEventListener('change', () => {
+    setEsignPresetPosition(position.value);
+    updateEsignOverlayGeometry();
+  });
+  document.getElementById('opt-sign-mode')?.addEventListener('change', () => {
+    refreshEsignSignatureOverlay();
+  });
+  document.getElementById('opt-signature')?.addEventListener('input', refreshEsignSignatureOverlay);
+  document.getElementById('opt-sign-text-size')?.addEventListener('input', updateEsignOverlayGeometry);
+  document.getElementById('opt-sign-image-width')?.addEventListener('input', updateEsignOverlayGeometry);
+  document.getElementById('opt-sign-image')?.addEventListener('change', refreshEsignSignatureOverlay);
+  document.getElementById('esign-preview-prev')?.addEventListener('click', () => {
+    if (esignPreview.pageNumber > 1) {
+      esignPreview.pageNumber -= 1;
+      renderEsignPagePreview().catch(showEsignPreviewError);
+    }
+  });
+  document.getElementById('esign-preview-next')?.addEventListener('click', () => {
+    if (esignPreview.pageNumber < esignPreview.pageCount) {
+      esignPreview.pageNumber += 1;
+      renderEsignPagePreview().catch(showEsignPreviewError);
+    }
+  });
+
+  let dragOffsetX = 0;
+  let dragOffsetY = 0;
+  overlay.addEventListener('pointerdown', event => {
+    if (overlay.classList.contains('hidden')) return;
+    event.preventDefault();
+    const bounds = overlay.getBoundingClientRect();
+    dragOffsetX = event.clientX - bounds.left;
+    dragOffsetY = event.clientY - bounds.top;
+    overlay.setPointerCapture(event.pointerId);
+  });
+  overlay.addEventListener('pointermove', event => {
+    if (!overlay.hasPointerCapture(event.pointerId)) return;
+    const bounds = stage.getBoundingClientRect();
+    placeEsignSignature(event.clientX - bounds.left - dragOffsetX, event.clientY - bounds.top - dragOffsetY);
+  });
+  overlay.addEventListener('keydown', event => {
+    const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const direction = directions[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    const step = event.shiftKey ? 10 : 2;
+    const maxX = Math.max(0, stage.clientWidth - overlay.offsetWidth);
+    const maxY = Math.max(0, stage.clientHeight - overlay.offsetHeight);
+    const xRatio = Number(document.getElementById('opt-sign-x-ratio')?.value || 1);
+    const yRatio = Number(document.getElementById('opt-sign-y-ratio')?.value || 1);
+    placeEsignSignature(xRatio * maxX + direction[0] * step, yRatio * maxY + direction[1] * step);
+  });
+
+  setEsignPresetPosition(position?.value || 'bottom-right');
+  esignPreview.resizeObserver.observe(stage);
+  refreshEsignSignatureOverlay();
+  refreshEsignDocumentPreview().catch(showEsignPreviewError);
+}
+
+function getEsignPresetRatios(position) {
+  const ratios = {
+    'bottom-right': [1, 1],
+    'bottom-left': [0, 1],
+    'bottom-center': [0.5, 1],
+    'top-right': [1, 0],
+    'top-left': [0, 0],
+    'top-center': [0.5, 0],
+    center: [0.5, 0.5],
+    custom: [1, 1]
+  };
+  return ratios[position] || ratios['bottom-right'];
+}
+
+function setEsignPresetPosition(position) {
+  const [x, y] = getEsignPresetRatios(position);
+  const xInput = document.getElementById('opt-sign-x-ratio');
+  const yInput = document.getElementById('opt-sign-y-ratio');
+  if (xInput) xInput.value = String(x);
+  if (yInput) yInput.value = String(y);
+}
+
+function placeEsignSignature(left, top) {
+  const { stage, overlay } = esignPreview;
+  if (!stage || !overlay) return;
+  const maxX = Math.max(0, stage.clientWidth - overlay.offsetWidth);
+  const maxY = Math.max(0, stage.clientHeight - overlay.offsetHeight);
+  const x = Math.min(maxX, Math.max(0, left));
+  const y = Math.min(maxY, Math.max(0, top));
+  const xInput = document.getElementById('opt-sign-x-ratio');
+  const yInput = document.getElementById('opt-sign-y-ratio');
+  if (xInput) xInput.value = String(maxX ? x / maxX : 0);
+  if (yInput) yInput.value = String(maxY ? y / maxY : 0);
+  const position = document.getElementById('opt-sign-position');
+  if (position) position.value = 'custom';
+  overlay.style.left = `${x}px`;
+  overlay.style.top = `${y}px`;
+}
+
+function updateEsignOverlayGeometry() {
+  const { stage, canvas, overlay, viewport } = esignPreview;
+  if (!stage || !canvas || !overlay || !viewport || overlay.classList.contains('hidden')) return;
+
+  const mode = document.getElementById('opt-sign-mode')?.value || 'text';
+  const displayScale = canvas.clientWidth / viewport.width;
+  const pixelsPerPoint = viewport.scale * displayScale;
+  const textSize = Number(document.getElementById('opt-sign-text-size')?.value) || 24;
+  const imageWidth = Number(document.getElementById('opt-sign-image-width')?.value) || 160;
+  const widthPoints = mode === 'text'
+    ? Math.max(textSize, (document.getElementById('opt-signature')?.value || 'Your Signature').length * textSize * 0.6)
+    : imageWidth;
+  const heightPoints = mode === 'text' ? textSize : imageWidth / esignPreview.signatureAspectRatio;
+  const width = Math.min(stage.clientWidth, widthPoints * pixelsPerPoint);
+  const height = Math.min(stage.clientHeight, heightPoints * pixelsPerPoint);
+  overlay.style.width = `${width}px`;
+  overlay.style.height = `${height}px`;
+  const text = overlay.querySelector('span');
+  if (text) text.style.fontSize = `${textSize * pixelsPerPoint}px`;
+
+  const maxX = Math.max(0, stage.clientWidth - overlay.offsetWidth);
+  const maxY = Math.max(0, stage.clientHeight - overlay.offsetHeight);
+  const xRatio = Number(document.getElementById('opt-sign-x-ratio')?.value || 0);
+  const yRatio = Number(document.getElementById('opt-sign-y-ratio')?.value || 0);
+  overlay.style.left = `${Math.max(0, Math.min(maxX, xRatio * maxX))}px`;
+  overlay.style.top = `${Math.max(0, Math.min(maxY, yRatio * maxY))}px`;
+}
+
+function refreshEsignSignatureOverlay() {
+  const overlay = esignPreview.overlay;
+  if (!overlay) return;
+  overlay.replaceChildren();
+
+  const mode = document.getElementById('opt-sign-mode')?.value || 'text';
+  if (mode === 'text') {
+    const text = document.createElement('span');
+    text.textContent = document.getElementById('opt-signature')?.value || 'Your Signature';
+    text.style.cssText = 'font-family:Georgia,serif;font-style:italic;white-space:nowrap;pointer-events:none';
+    overlay.appendChild(text);
+    overlay.classList.remove('hidden');
+  } else {
+    let source = '';
+    if (mode === 'draw') {
+      const signatureCanvas = document.getElementById('signature-pad');
+      if (signatureCanvas?.dataset.hasSignature) source = signatureCanvas.toDataURL('image/png');
+    } else {
+      const file = document.getElementById('opt-sign-image')?.files?.[0];
+      if (file) {
+        if (esignPreview.signatureFile !== file) {
+          if (esignPreview.signatureUrl) URL.revokeObjectURL(esignPreview.signatureUrl);
+          esignPreview.signatureFile = file;
+          esignPreview.signatureUrl = URL.createObjectURL(file);
+        }
+        source = esignPreview.signatureUrl;
+      }
+    }
+    if (!source) {
+      overlay.classList.add('hidden');
+      return;
+    }
+
+    const image = document.createElement('img');
+    image.src = source;
+    image.alt = 'Signature';
+    image.draggable = false;
+    image.style.cssText = 'width:100%;height:100%;object-fit:contain;pointer-events:none';
+    image.addEventListener('load', () => {
+      if (!image.isConnected) return;
+      if (image.naturalHeight) esignPreview.signatureAspectRatio = image.naturalWidth / image.naturalHeight;
+      updateEsignOverlayGeometry();
+    });
+    image.addEventListener('error', () => showToast('Unable to preview this signature image.', 'error'));
+    overlay.appendChild(image);
+    overlay.classList.remove('hidden');
+  }
+  updateEsignOverlayGeometry();
+}
+
+async function releaseEsignPreviewResources() {
+  const renderTask = esignPreview.renderTask;
+  esignPreview.renderTask = null;
+  if (renderTask) {
+    renderTask.cancel();
+    try {
+      await renderTask.promise;
+    } catch (error) {
+      if (error?.name !== 'RenderingCancelledException') throw error;
+    }
+  }
+
+  const loadingTask = esignPreview.loadingTask;
+  const pdf = esignPreview.pdf;
+  esignPreview.loadingTask = null;
+  esignPreview.pdf = null;
+  esignPreview.viewport = null;
+  if (loadingTask) await loadingTask.destroy();
+  if (pdf) await pdf.destroy();
+}
+
+async function clearEsignDocumentPreview() {
+  esignPreview.generation += 1;
+  esignPreview.renderGeneration += 1;
+  await releaseEsignPreviewResources();
+  esignPreview.pageNumber = 1;
+  esignPreview.pageCount = 0;
+  esignPreview.resizeObserver?.disconnect();
+  esignPreview.resizeObserver = null;
+  if (esignPreview.signatureUrl) URL.revokeObjectURL(esignPreview.signatureUrl);
+  esignPreview.signatureUrl = null;
+  esignPreview.signatureFile = null;
+}
+
+async function refreshEsignDocumentPreview() {
+  const generation = ++esignPreview.generation;
+  esignPreview.renderGeneration += 1;
+  await releaseEsignPreviewResources();
+  if (generation !== esignPreview.generation || activeTool?.id !== 'esign') return;
+  esignPreview.pageNumber = 1;
+  esignPreview.pageCount = 0;
+  updateEsignPreviewNavigation();
+
+  const status = document.getElementById('esign-preview-status');
+  const stage = document.getElementById('esign-preview-stage');
+  if (!status || !stage) return;
+  const file = uploadedFiles[0];
+  if (!file) {
+    stage.classList.add('hidden');
+    status.classList.remove('hidden');
+    status.textContent = 'Upload a PDF to preview and place your signature.';
+    updateEsignPreviewNavigation();
+    return;
+  }
+
+  stage.classList.add('hidden');
+  status.classList.remove('hidden');
+  status.textContent = 'Loading PDF preview...';
+  const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(file.buffer.slice(0)) });
+  esignPreview.loadingTask = loadingTask;
+  let pdf;
+  try {
+    pdf = await loadingTask.promise;
+  } catch (error) {
+    if (generation !== esignPreview.generation) return;
+    esignPreview.loadingTask = null;
+    throw error;
+  }
+  if (generation !== esignPreview.generation) {
+    await pdf.destroy();
+    return;
+  }
+
+  esignPreview.loadingTask = null;
+  esignPreview.pdf = pdf;
+  esignPreview.pageNumber = 1;
+  esignPreview.pageCount = pdf.numPages;
+  updateEsignPreviewNavigation();
+  await renderEsignPagePreview(generation);
+}
+
+async function renderEsignPagePreview(documentGeneration = esignPreview.generation) {
+  const { pdf, canvas } = esignPreview;
+  const status = document.getElementById('esign-preview-status');
+  const stage = document.getElementById('esign-preview-stage');
+  if (!pdf || !canvas || !stage) return;
+
+  const renderGeneration = ++esignPreview.renderGeneration;
+  if (esignPreview.renderTask) {
+    const previousTask = esignPreview.renderTask;
+    esignPreview.renderTask = null;
+    previousTask.cancel();
+    try {
+      await previousTask.promise;
+    } catch (error) {
+      if (error?.name !== 'RenderingCancelledException') throw error;
+    }
+  }
+  if (documentGeneration !== esignPreview.generation || renderGeneration !== esignPreview.renderGeneration) return;
+  const page = await pdf.getPage(esignPreview.pageNumber);
+  if (documentGeneration !== esignPreview.generation || renderGeneration !== esignPreview.renderGeneration) return;
+
+  const baseViewport = page.getViewport({ scale: 1 });
+  const scale = Math.min(1.5, 620 / baseViewport.width);
+  const viewport = page.getViewport({ scale });
+  canvas.width = Math.ceil(viewport.width);
+  canvas.height = Math.ceil(viewport.height);
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('PDF preview canvas is unavailable.');
+
+  const renderTask = page.render({ canvasContext: context, viewport });
+  esignPreview.renderTask = renderTask;
+  try {
+    await renderTask.promise;
+  } catch (error) {
+    if (error?.name === 'RenderingCancelledException') return;
+    throw error;
+  } finally {
+    if (esignPreview.renderTask === renderTask) esignPreview.renderTask = null;
+  }
+  if (documentGeneration !== esignPreview.generation || renderGeneration !== esignPreview.renderGeneration) return;
+
+  esignPreview.viewport = viewport;
+  stage.classList.remove('hidden');
+  status?.classList.add('hidden');
+  esignPreview.resizeObserver?.observe(stage);
+  refreshEsignSignatureOverlay();
+  updateEsignPreviewNavigation();
+}
+
+function updateEsignPreviewNavigation() {
+  const label = document.getElementById('esign-preview-page-label');
+  const previous = document.getElementById('esign-preview-prev');
+  const next = document.getElementById('esign-preview-next');
+  if (label) label.textContent = esignPreview.pageCount
+    ? `Page ${esignPreview.pageNumber} of ${esignPreview.pageCount}`
+    : 'No PDF loaded';
+  if (previous) previous.disabled = esignPreview.pageNumber <= 1;
+  if (next) next.disabled = esignPreview.pageNumber >= esignPreview.pageCount;
+}
+
+function showEsignPreviewError(error) {
+  showToast(`Unable to preview the PDF: ${error.message}`, 'error');
+  const status = document.getElementById('esign-preview-status');
+  if (status) {
+    status.textContent = 'Could not load this PDF preview. You can still use the preset positions.';
+    status.classList.remove('hidden');
+  }
+}
+
 function goHome(cat) {
+  if (activeTool?.id === 'esign') {
+    clearEsignDocumentPreview().catch(error => showToast(`Unable to close the E-Sign preview: ${error.message}`, 'error'));
+  }
   document.getElementById('workspace-view').classList.add('hidden');
   document.getElementById('home-view').classList.remove('hidden');
   if (cat === 'all') {
@@ -458,6 +847,7 @@ async function handleFiles(fileList) {
   document.getElementById('ws-options').classList.remove('hidden');
   document.getElementById('result-section').classList.add('hidden');
   renderFileList();
+  if (activeTool.id === 'esign') refreshEsignDocumentPreview().catch(showEsignPreviewError);
 }
 
 function renderFileList() {
@@ -487,6 +877,7 @@ function moveFile(index, dir) {
 
 function removeFile(index) {
   uploadedFiles.splice(index, 1);
+  if (activeTool?.id === 'esign') refreshEsignDocumentPreview().catch(showEsignPreviewError);
   if (uploadedFiles.length === 0) {
     document.getElementById('ws-file-section').classList.add('hidden');
     document.getElementById('ws-options').classList.add('hidden');
@@ -497,6 +888,7 @@ function removeFile(index) {
 
 function clearWorkspaceFiles() {
   uploadedFiles = [];
+  if (activeTool?.id === 'esign') refreshEsignDocumentPreview().catch(showEsignPreviewError);
   document.getElementById('ws-file-section').classList.add('hidden');
   document.getElementById('ws-options').classList.add('hidden');
   document.getElementById('result-section').classList.add('hidden');
@@ -548,6 +940,10 @@ async function runTool() {
     options.password = val('opt-unlock-password') || '';
   }
   if (activeTool.id === 'esign') {
+    if (options.signPosition === 'custom') {
+      options.signXRatio = Number(val('opt-sign-x-ratio'));
+      options.signYRatio = Number(val('opt-sign-y-ratio'));
+    }
     if (options.signatureMode === 'image') {
       const signatureFile = document.getElementById('opt-sign-image')?.files?.[0];
       if (!signatureFile || !['image/png', 'image/jpeg'].includes(signatureFile.type)) {

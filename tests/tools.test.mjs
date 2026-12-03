@@ -340,6 +340,36 @@ test('e-sign, watermark, and page-number settings reach the PDF operations', asy
     });
     assert.equal(imageCalls[2][1].image.type, 'jpeg');
 
+    await getTool('esign').run({
+      files: [{}],
+      options: {
+        signatureMode: 'image',
+        signatureImage: new Uint8Array([1, 2, 3]),
+        signatureImageType: 'image/png',
+        signImageWidth: 100,
+        signPosition: 'custom',
+        signXRatio: 0.25,
+        signYRatio: 0.75,
+        signTarget: 'first'
+      }
+    });
+    assert.equal(imageCalls[0][1].options.x, 75);
+    assert.equal(imageCalls[0][1].options.y, 87.5);
+
+    await assert.rejects(getTool('esign').run({
+      files: [{}],
+      options: {
+        signatureMode: 'image',
+        signatureImage: new Uint8Array([1, 2, 3]),
+        signatureImageType: 'image/png',
+        signImageWidth: 100,
+        signPosition: 'custom',
+        signXRatio: 1.1,
+        signYRatio: 0.5,
+        signTarget: 'first'
+      }
+    }), /Signature placement is outside the page/);
+
     await getTool('watermark').run({
       files: [{}],
       options: { text: 'Mark', opacity: '0.45' }

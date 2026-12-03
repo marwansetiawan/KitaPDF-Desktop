@@ -3,12 +3,27 @@ import { parsePageRanges } from '../page-ranges.js';
 const { PDFDocument, rgb, StandardFonts } = PDFLib;
 const margin = 24;
 
-function getCoordinates(page, width, height, position) {
+function getCoordinates(page, width, height, position, xRatio, yTopRatio) {
   const pageWidth = page.getWidth();
   const pageHeight = page.getHeight();
   if (width > pageWidth - margin * 2 || height > pageHeight - margin * 2) {
     throw new Error('Signature is too large for one or more pages.');
   }
+
+  const hasManualX = xRatio !== undefined && xRatio !== '';
+  const hasManualY = yTopRatio !== undefined && yTopRatio !== '';
+  if (hasManualX || hasManualY) {
+    const x = Number(xRatio);
+    const yTop = Number(yTopRatio);
+    if (!hasManualX || !hasManualY || !Number.isFinite(x) || !Number.isFinite(yTop) || x < 0 || x > 1 || yTop < 0 || yTop > 1) {
+      throw new Error('Signature placement is outside the page.');
+    }
+    return {
+      x: x * (pageWidth - width),
+      y: (1 - yTop) * (pageHeight - height)
+    };
+  }
+  if (position === 'custom') throw new Error('Drag the signature into position on the page preview.');
 
   const x = position.endsWith('left')
     ? margin
@@ -59,7 +74,7 @@ export default {
     if (pages.length === 0) throw new Error('Select at least one page to sign.');
 
     const position = options.signPosition || 'bottom-right';
-    if (!['bottom-right', 'bottom-left', 'bottom-center', 'top-right', 'top-left', 'top-center', 'center'].includes(position)) {
+    if (!['bottom-right', 'bottom-left', 'bottom-center', 'top-right', 'top-left', 'top-center', 'center', 'custom'].includes(position)) {
       throw new Error('Choose a valid signature position.');
     }
     const mode = options.signatureMode || 'text';
@@ -75,7 +90,7 @@ export default {
       const font = await pdf.embedFont(StandardFonts.HelveticaOblique);
       pages.forEach(page => {
         const width = font.widthOfTextAtSize(signature, size);
-        const { x, y } = getCoordinates(page, width, size, position);
+        const { x, y } = getCoordinates(page, width, size, position, options.signXRatio, options.signYRatio);
         page.drawText(signature, { x, y, size, font, color: rgb(0, 0, 0.8) });
       });
     } else if (mode === 'draw' || mode === 'image') {
@@ -105,7 +120,7 @@ export default {
       }
       const height = image.height * width / image.width;
       pages.forEach(page => {
-        const { x, y } = getCoordinates(page, width, height, position);
+        const { x, y } = getCoordinates(page, width, height, position, options.signXRatio, options.signYRatio);
         page.drawImage(image, { x, y, width, height });
       });
     } else {
