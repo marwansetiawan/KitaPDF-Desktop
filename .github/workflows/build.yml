@@ -2,7 +2,7 @@ name: Build Windows and Mac
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "master" ]
   workflow_dispatch:
 
 jobs:
@@ -21,7 +21,7 @@ jobs:
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: 18
+        node-version: 20
 
     - name: Install Dependencies
       run: npm install
@@ -34,12 +34,13 @@ jobs:
       if: matrix.os == 'macos-latest'
       run: npm run build:mac
       env:
-        CSC_IDENTITY_AUTO_DISCOVERY: false  # <-- INI KUNCI RAHASIANYA: Skip sertifikat Apple
+        CSC_IDENTITY_AUTO_DISCOVERY: false
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v4
       with:
         name: KitaPDF-${{ matrix.os }}
+        if-no-files-found: error
         path: |
           dist/*.exe
           dist/*.dmg
