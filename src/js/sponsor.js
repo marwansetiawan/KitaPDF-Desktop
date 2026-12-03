@@ -2,7 +2,7 @@ export const SPONSOR_SLOTS = ['top', 'infeed', 'sidebar', 'result'];
 let runtimeConfig = null;
 
 // URL JSON Anda (Ganti USERNAME-ANDA jika sudah diupload nanti)
-const DEFAULT_REMOTE_JSON = 'https://raw.githubusercontent.com/USERNAME-ANDA/KitaPDF-Desktop/main/sponsor.json';
+const DEFAULT_REMOTE_JSON = 'https://raw.githubusercontent.com/marwansetiawan/KitaPDF-Desktop/main/sponsor.json';
 
 // JIKA JSON GAGAL DIMUAT, IKLAN INI AKAN TAMPIL OTOMATIS (SMARTLINK ADSTERRA)
 const FALLBACK_CONFIG = {
