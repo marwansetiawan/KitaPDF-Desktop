@@ -21,7 +21,7 @@ import watermark from './tools/watermark.js';
 import pagenumbers from './tools/pagenumbers.js';
 import crop from './tools/crop.js';
 import metadata from './tools/metadata.js';
-import protect from './tools/protect.js';
+// import protect from './tools/protect.js'; // DINONAKTIFKAN: pdf-lib tidak bisa enkripsi password (lihat protect.js)
 import unlock from './tools/unlock.js';
 import esign from './tools/esign.js';
 import compare from './tools/compare.js';
@@ -51,7 +51,6 @@ export const TOOLS = [
   pagenumbers, 
   crop, 
   metadata, 
-  protect, 
   unlock, 
   esign, 
   compare, 
