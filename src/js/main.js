@@ -227,16 +227,80 @@ function renderOptions(toolId) {
         <label class="block text-sm font-bold mb-1">Author</label>
         <input type="text" id="opt-author" class="${inputCls}" value="Anonymous" />
       </div>`;
+  } else if (toolId === 'unlock') {
+    box.innerHTML = `
+      <label class="block text-sm font-bold mb-2">PDF Password (if required)</label>
+      <input type="password" id="opt-unlock-password" class="${inputCls}" autocomplete="current-password" />
+      <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">This tool only removes encryption from files you are authorized to unlock.</p>`;
+  } else if (toolId === 'protect') {
+    box.innerHTML = `
+      <label class="block text-sm font-bold mb-2">Password</label>
+      <input type="password" id="opt-protect-password" class="${inputCls} mb-3" autocomplete="new-password" />
+      <label class="block text-sm font-bold mb-2">Confirm Password</label>
+      <input type="password" id="opt-protect-confirm" class="${inputCls}" autocomplete="new-password" />
+      <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">AES-256 encryption is applied locally. Keep this password safe; it cannot be recovered.</p>`;
   } else if (toolId === 'esign') {
     box.innerHTML = `
-      <label class="block text-sm font-bold mb-2">Signature Text</label>
-      <input type="text" id="opt-signature" class="${inputCls} mb-3" value="Your Signature" />
-      <label class="block text-sm font-bold mb-2">Apply to</label>
-      <select id="opt-sign-target" class="${inputCls}">
+      <label class="block text-sm font-bold mb-2">Signature Method</label>
+      <select id="opt-sign-mode" class="${inputCls} mb-3" onchange="
+        document.getElementById('opt-sign-text-wrap').classList.toggle('hidden', this.value !== 'text');
+        document.getElementById('opt-sign-draw-wrap').classList.toggle('hidden', this.value !== 'draw');
+        document.getElementById('opt-sign-image-wrap').classList.toggle('hidden', this.value !== 'image');
+        document.getElementById('opt-sign-text-size-wrap').classList.toggle('hidden', this.value !== 'text');
+        document.getElementById('opt-sign-image-size-wrap').classList.toggle('hidden', this.value === 'text');
+      ">
+        <option value="text">Type signature</option>
+        <option value="draw">Draw signature</option>
+        <option value="image">Upload signature image</option>
+      </select>
+      <div id="opt-sign-text-wrap" class="mb-3">
+        <label class="block text-sm font-bold mb-2">Signature Text</label>
+        <input type="text" id="opt-signature" class="${inputCls}" value="Your Signature" />
+      </div>
+      <div id="opt-sign-draw-wrap" class="hidden mb-3">
+        <label class="block text-sm font-bold mb-2">Draw Your Signature</label>
+        <canvas id="signature-pad" width="600" height="180" aria-label="Draw signature here" style="touch-action:none" class="w-full h-auto rounded-lg border border-gray-300 bg-white"></canvas>
+        <button type="button" id="clear-signature-pad" class="mt-2 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 text-xs font-semibold">Clear drawing</button>
+      </div>
+      <div id="opt-sign-image-wrap" class="hidden mb-3">
+        <label class="block text-sm font-bold mb-2">Upload Signature Image (PNG or JPEG)</label>
+        <input type="file" id="opt-sign-image" accept="image/png,image/jpeg" class="${inputCls}" />
+        <p class="mt-1 text-[11px] text-gray-500 dark:text-slate-400">The image is embedded locally in the PDF.</p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+        <div>
+          <label class="block text-sm font-bold mb-2">Position</label>
+          <select id="opt-sign-position" class="${inputCls}">
+            <option value="bottom-right">Bottom Right</option>
+            <option value="bottom-left">Bottom Left</option>
+            <option value="bottom-center">Bottom Center</option>
+            <option value="top-right">Top Right</option>
+            <option value="top-left">Top Left</option>
+            <option value="top-center">Top Center</option>
+            <option value="center">Center</option>
+          </select>
+        </div>
+        <div id="opt-sign-text-size-wrap">
+          <label class="block text-sm font-bold mb-2">Text Size (pt)</label>
+          <input type="number" id="opt-sign-text-size" min="8" max="200" value="24" class="${inputCls}" />
+        </div>
+        <div id="opt-sign-image-size-wrap" class="hidden">
+          <label class="block text-sm font-bold mb-2">Image Width (pt)</label>
+          <input type="number" id="opt-sign-image-width" min="24" max="500" value="160" class="${inputCls}" />
+        </div>
+      </div>
+      <label class="block text-sm font-bold mb-2">Apply to Pages</label>
+      <select id="opt-sign-target" class="${inputCls}" onchange="document.getElementById('opt-sign-pages-wrap').classList.toggle('hidden', this.value !== 'specific')">
         <option value="last">Last Page</option>
         <option value="first">First Page</option>
         <option value="all">All Pages</option>
+        <option value="specific">Specific Pages</option>
       </select>`;
+    box.insertAdjacentHTML('beforeend', `
+      <div id="opt-sign-pages-wrap" class="hidden mt-3">
+        <label class="block text-sm font-bold mb-2">Pages (e.g., 1-3, 5)</label>
+        <input type="text" id="opt-sign-pages" class="${inputCls}" value="1" />
+      </div>`);
   } else if (toolId === 'ocr') {
     box.innerHTML = `
       <label class="block text-sm font-bold mb-2">OCR Language</label>
@@ -262,6 +326,56 @@ function renderOptions(toolId) {
   } else {
     box.innerHTML = `<p class="text-xs text-gray-500 dark:text-slate-400">This tool does not require additional settings.</p>`;
   }
+  if (toolId === 'esign') setupSignaturePad();
+}
+
+function setupSignaturePad() {
+  const canvas = document.getElementById('signature-pad');
+  const context = canvas?.getContext('2d');
+  if (!canvas || !context) {
+    showToast('Signature drawing is not available in this window.', 'error');
+    return;
+  }
+
+  context.lineWidth = 3;
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  context.strokeStyle = '#172033';
+  let drawing = false;
+  const pointFromEvent = event => {
+    const bounds = canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - bounds.left) * canvas.width / bounds.width,
+      y: (event.clientY - bounds.top) * canvas.height / bounds.height
+    };
+  };
+
+  canvas.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    drawing = true;
+    canvas.setPointerCapture(event.pointerId);
+    const point = pointFromEvent(event);
+    context.beginPath();
+    context.moveTo(point.x, point.y);
+    context.lineTo(point.x, point.y);
+    context.stroke();
+    canvas.dataset.hasSignature = 'true';
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!drawing) return;
+    const point = pointFromEvent(event);
+    context.lineTo(point.x, point.y);
+    context.stroke();
+  });
+  const stopDrawing = () => { drawing = false; };
+  canvas.addEventListener('pointerup', stopDrawing);
+  canvas.addEventListener('pointercancel', stopDrawing);
+  canvas.addEventListener('lostpointercapture', stopDrawing);
+
+  document.getElementById('clear-signature-pad')?.addEventListener('click', () => {
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    delete canvas.dataset.hasSignature;
+  });
 }
 
 function goHome(cat) {
@@ -412,6 +526,50 @@ async function runTool() {
   if (val('opt-author') !== undefined) options.author = val('opt-author');
   if (val('opt-signature') !== undefined) options.signature = val('opt-signature');
   if (val('opt-sign-target') !== undefined) options.signTarget = val('opt-sign-target');
+  if (val('opt-sign-mode') !== undefined) options.signatureMode = val('opt-sign-mode');
+  if (val('opt-sign-position') !== undefined) options.signPosition = val('opt-sign-position');
+  if (val('opt-sign-pages') !== undefined) options.signPages = val('opt-sign-pages');
+  if (val('opt-sign-text-size') !== undefined) options.signTextSize = val('opt-sign-text-size');
+  if (val('opt-sign-image-width') !== undefined) options.signImageWidth = val('opt-sign-image-width');
+  if (activeTool.id === 'protect') {
+    const password = val('opt-protect-password') || '';
+    const confirmation = val('opt-protect-confirm') || '';
+    if (!password.trim()) {
+      showToast('Enter a password to protect the PDF.', 'error');
+      return;
+    }
+    if (password !== confirmation) {
+      showToast('Passwords do not match.', 'error');
+      return;
+    }
+    options.password = password;
+  }
+  if (activeTool.id === 'unlock') {
+    options.password = val('opt-unlock-password') || '';
+  }
+  if (activeTool.id === 'esign') {
+    if (options.signatureMode === 'image') {
+      const signatureFile = document.getElementById('opt-sign-image')?.files?.[0];
+      if (!signatureFile || !['image/png', 'image/jpeg'].includes(signatureFile.type)) {
+        showToast('Choose a PNG or JPEG signature image.', 'error');
+        return;
+      }
+      options.signatureImage = signatureFile;
+      options.signatureImageType = signatureFile.type;
+    } else if (options.signatureMode === 'draw') {
+      const canvas = document.getElementById('signature-pad');
+      if (!canvas?.dataset.hasSignature) {
+        showToast('Draw your signature first.', 'error');
+        return;
+      }
+      const base64 = canvas.toDataURL('image/png').split(',')[1];
+      const binary = atob(base64);
+      options.signatureImage = Uint8Array.from(binary, character => character.charCodeAt(0));
+      options.signatureImageType = 'image/png';
+    } else {
+      options.signatureText = options.signature || '';
+    }
+  }
   if (val('opt-level') !== undefined) options.level = val('opt-level');
   if (val('opt-ocr-lang') !== undefined) options.ocrLang = val('opt-ocr-lang');
   if (val('opt-ai-provider') !== undefined) options.aiProvider = val('opt-ai-provider');

@@ -8,6 +8,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 650,
     title: 'KitaPDF Portable',
+    icon: path.join(__dirname, 'src', 'assets', 'kitapdf-icon.ico'),
     autoHideMenuBar: true,
     webPreferences: {
       nodeIntegration: false,

@@ -5,6 +5,7 @@ import test from 'node:test';
 const require = createRequire(import.meta.url);
 globalThis.PDFLib = require('../src/libs/pdf-lib.min.js');
 globalThis.JSZip = require('../src/libs/jszip.min.js');
+const createQpdfModule = require('@neslinesli93/qpdf-wasm');
 
 const { PDFDocument } = globalThis.PDFLib;
 const { TOOLS, getTool } = await import('../src/js/tools.js');
@@ -38,6 +39,7 @@ test('tool registry has unique IDs and includes compression', () => {
   const ids = TOOLS.map(tool => tool.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.equal(getTool('compress').title, 'Compress PDF');
+  assert.equal(getTool('protect').title, 'Protect PDF');
   assert.equal(getTool('compare').title, 'Compare PDF');
 });
 
@@ -212,16 +214,63 @@ test('metadata sanitize removes document info fields', async () => {
   assert.equal(result.name, 'Sanitized_Document.pdf');
 });
 
+test('protect encrypts the PDF with AES-256 and requires the chosen password', async () => {
+  const restore = replaceGlobals({ qpdfWasmFactory: createQpdfModule });
+  let verifier;
+  let verifyFileCreated = false;
+  try {
+    const source = await createPdf();
+    await assert.rejects(
+      getTool('protect').run({ files: [{ buffer: source }], options: { password: ' ' } }),
+      /Enter a password/
+    );
+
+    const result = await getTool('protect').run({
+      files: [{ buffer: source }],
+      options: { password: 'local secret' }
+    });
+    assert.equal(result.name, 'Protected_Document.pdf');
+
+    await assert.rejects(
+      getTool('unlock').run({
+        files: [{ buffer: result.bytes }],
+        options: { password: 'wrong' }
+      }),
+      /Could not unlock this PDF/
+    );
+    const unlocked = await getTool('unlock').run({
+      files: [{ buffer: result.bytes }],
+      options: { password: 'local secret' }
+    });
+    const unencryptedPdf = await PDFDocument.load(unlocked.bytes);
+    assert.equal(unlocked.name, 'Unlocked_Document.pdf');
+    assert.equal(unencryptedPdf.getPageCount(), 3);
+
+    verifier = await createQpdfModule({ noInitialRun: true, print: () => {}, printErr: () => {} });
+    verifier.FS.writeFile('/verify-protected.pdf', result.bytes);
+    verifyFileCreated = true;
+    assert.equal(verifier.callMain(['--password=wrong', '--check', '/verify-protected.pdf']), 2);
+    assert.equal(verifier.callMain(['--password=local secret', '--check', '/verify-protected.pdf']), 0);
+  } finally {
+    if (verifyFileCreated) verifier.FS.unlink('/verify-protected.pdf');
+    restore();
+  }
+});
+
 test('e-sign, watermark, and page-number settings reach the PDF operations', async () => {
   const calls = [[], [], []];
+  const imageCalls = [[], [], []];
   const pages = calls.map(pageCalls => ({
     getWidth: () => 400,
     getHeight: () => 400,
     getSize: () => ({ width: 400, height: 400 }),
-    drawText: (text, options) => pageCalls.push({ text, options })
+    drawText: (text, options) => pageCalls.push({ text, options }),
+    drawImage: (image, options) => imageCalls[calls.indexOf(pageCalls)].push({ image, options })
   }));
   const pdf = {
     embedFont: async () => ({ widthOfTextAtSize: text => text.length * 6 }),
+    embedPng: async () => ({ width: 200, height: 100 }),
+    embedJpg: async () => ({ type: 'jpeg', width: 200, height: 100 }),
     getPageCount: () => pages.length,
     getPages: () => pages,
     getPage: index => pages[index],
@@ -233,10 +282,63 @@ test('e-sign, watermark, and page-number settings reach the PDF operations', asy
   try {
     await getTool('esign').run({
       files: [{}],
-      options: { signature: 'Signed', signTarget: 'first' }
+      options: {
+        signature: 'Signed',
+        signTarget: 'first',
+        signPosition: 'top-left',
+        signTextSize: '30'
+      }
     });
     assert.equal(calls[0][0].text, 'Signed');
+    assert.equal(calls[0][0].options.x, 24);
+    assert.equal(calls[0][0].options.y, 346);
+    assert.equal(calls[0][0].options.size, 30);
     assert.equal(calls[1].length + calls[2].length, 0);
+
+    await getTool('esign').run({
+      files: [{}],
+      options: {
+        signatureMode: 'draw',
+        signatureImage: 'data:image/png;base64,AQID',
+        signImageWidth: 120,
+        signPosition: 'bottom-left',
+        signTarget: 'first'
+      }
+    });
+    assert.equal(imageCalls[0][0].options.x, 24);
+    assert.equal(imageCalls[0][0].options.y, 24);
+    assert.equal(imageCalls[0][0].options.width, 120);
+
+    await getTool('esign').run({
+      files: [{}],
+      options: {
+        signatureMode: 'image',
+        signatureImage: new Uint8Array([1, 2, 3]),
+        signatureImageType: 'image/png',
+        signImageWidth: '100',
+        signPosition: 'top-right',
+        signTarget: 'specific',
+        signPages: '2-3'
+      }
+    });
+    assert.equal(imageCalls[0].length, 1);
+    assert.equal(imageCalls[1][0].options.x, 276);
+    assert.equal(imageCalls[1][0].options.y, 326);
+    assert.equal(imageCalls[1][0].options.width, 100);
+    assert.equal(imageCalls[1][0].options.height, 50);
+    assert.equal(imageCalls[2].length, 1);
+
+    await getTool('esign').run({
+      files: [{}],
+      options: {
+        signatureMode: 'image',
+        signatureImage: new Uint8Array([1, 2, 3]),
+        signatureImageType: 'image/jpeg',
+        signImageWidth: 80,
+        signTarget: 'last'
+      }
+    });
+    assert.equal(imageCalls[2][1].image.type, 'jpeg');
 
     await getTool('watermark').run({
       files: [{}],

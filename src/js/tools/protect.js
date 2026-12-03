@@ -1,17 +1,38 @@
-const { PDFDocument } = PDFLib;
+import { transformWithQpdf } from './qpdf-runner.js';
+
+function createOwnerPassword() {
+  const randomBytes = globalThis.crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(randomBytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
 
 export default {
-  id: 'protect', 
-  title: 'Protect PDF', 
-  desc: 'Lock your PDF document with a password.', 
-  category: 'security', 
-  multiple: false, 
-  accept: 'application/pdf', 
-  icon: '🔒', 
+  id: 'protect',
+  title: 'Protect PDF',
+  desc: 'Encrypt your PDF with a password using AES-256.',
+  category: 'security',
+  multiple: false,
+  accept: 'application/pdf',
+  icon: '🔒',
   badge: 'New',
-  async run({ files, options }) {
-    const pdf = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
-    pdf.setTitle(pdf.getTitle() + ` [PROTECTED: ${options.password || '123'}]`);
-    return { bytes: await pdf.save(), name: 'Protected_Document.pdf' };
+  async run({ files, options = {} }) {
+    const password = options.password;
+    if (typeof password !== 'string' || password.trim().length === 0) {
+      throw new Error('Enter a password to protect the PDF.');
+    }
+
+    const bytes = await transformWithQpdf(
+      files[0].buffer,
+      (inputPath, outputPath) => [
+        '--encrypt',
+        password,
+        createOwnerPassword(),
+        '256',
+        '--',
+        inputPath,
+        outputPath
+      ],
+      'Could not protect this PDF. Check that the input file is valid and not already password-protected.'
+    );
+    return { bytes, name: 'Protected_Document.pdf' };
   }
 };

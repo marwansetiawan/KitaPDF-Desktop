@@ -1,16 +1,26 @@
-const { PDFDocument } = PDFLib;
+import { transformWithQpdf } from './qpdf-runner.js';
 
 export default {
-  id: 'unlock', 
-  title: 'Unlock PDF', 
-  desc: 'Remove the password from your own PDF.', 
-  category: 'security', 
-  multiple: false, 
-  accept: 'application/pdf', 
-  icon: '🔓', 
+  id: 'unlock',
+  title: 'Unlock PDF',
+  desc: 'Remove password encryption from a PDF when you know its password.',
+  category: 'security',
+  multiple: false,
+  accept: 'application/pdf',
+  icon: '🔓',
   badge: 'New',
-  async run({ files }) {
-    const pdf = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
-    return { bytes: await pdf.save(), name: 'Unlocked_Document.pdf' };
+  async run({ files, options = {} }) {
+    const password = typeof options.password === 'string' ? options.password : '';
+    const bytes = await transformWithQpdf(
+      files[0].buffer,
+      (inputPath, outputPath) => [
+        `--password=${password}`,
+        '--decrypt',
+        inputPath,
+        outputPath
+      ],
+      'Could not unlock this PDF. Check that the password is correct and the file is valid.'
+    );
+    return { bytes, name: 'Unlocked_Document.pdf' };
   }
 };
