@@ -24,7 +24,11 @@ function createWindow() {
 
   win.loadFile(path.join(__dirname, 'src', 'index.html'));
 }
-
+  // TAMBAHKAN BARIS INI UNTUK MEMBUKA CONSOLE
+  win.webContents.openDevTools();
+  
+  // Memuat file UI lokal (offline)
+  win.loadFile(path.join(__dirname, 'src', 'index.html'));
 Menu.setApplicationMenu(null);
 
 app.whenReady().then(createWindow);
