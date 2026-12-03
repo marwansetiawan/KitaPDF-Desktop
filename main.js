@@ -1,15 +1,16 @@
-const { app, BrowserWindow, Menu, session } = require('electron');
+const { app, BrowserWindow, Menu, session, shell } = require('electron');
 const path = require('path');
 
 function createWindow() {
-  // 1. Jendela (win) DIBUAT DI SINI
   const win = new BrowserWindow({
     width: 1280,
     height: 850,
-    title: "KitaPDF Portable",
+    minWidth: 900,
+    minHeight: 650,
+    title: 'KitaPDF Portable',
     autoHideMenuBar: true,
     webPreferences: {
-      nodeIntegration: false, 
+      nodeIntegration: false,
       contextIsolation: true
     }
   });
@@ -23,10 +24,27 @@ function createWindow() {
     });
   });
 
-  // 2. BUKA DEVTOOLS (Harus di DALAM fungsi createWindow, setelah win dibuat)
-  win.webContents.openDevTools();
+  // Buka tautan eksternal (sponsor, mailto, wa.me) di browser default sistem, bukan jendela Electron baru
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^(https?:|mailto:)/i.test(url)) {
+      shell.openExternal(url);
+    }
+    return { action: 'deny' };
+  });
 
-  // 3. LOAD FILE
+  // Cegah navigasi tidak sengaja (mis. saat drop file di luar dropzone)
+  win.webContents.on('will-navigate', (event, url) => {
+    const appUrl = `file://${path.join(__dirname, 'src', 'index.html')}`;
+    if (!url.startsWith(appUrl)) {
+      event.preventDefault();
+      if (/^(https?:|mailto:)/i.test(url)) {
+        shell.openExternal(url);
+      }
+    }
+  });
+
+  if (!app.isPackaged) win.webContents.openDevTools();
+
   win.loadFile(path.join(__dirname, 'src', 'index.html'));
 }
 
