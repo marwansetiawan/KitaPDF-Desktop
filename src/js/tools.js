@@ -2,6 +2,7 @@
 import merge from './tools/merge.js';
 import split from './tools/split.js';
 import compress from './tools/compress.js';
+// (biarkan sisanya diberi // semua)
 import remove from './tools/remove.js';
 import extract from './tools/extract.js';
 import organizePages from './tools/organize-pages.js';
@@ -28,10 +29,7 @@ import compare from './tools/compare.js';
 import aiSummary from './tools/ai-summary.js';
 
 // Kumpulkan menjadi satu array
-export const TOOLS = [
-  merge, split, compress, remove, extract, organizePages, repair, ocr,
-  img2pdf, word2pdf, txt2pdf, html2pdf, pdf2img, pdf2word, pdf2excel, pdf2txt, pdf2markdown,
-  rotate, watermark, pagenumbers, crop, metadata, protect, unlock, esign, compare, aiSummary
+export const TOOLS = [merge, split, compress];
 ];
 
 export const getTool = (id) => TOOLS.find(t => t.id === id);
