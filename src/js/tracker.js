@@ -1,43 +1,63 @@
-// src/js/tracker.js
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzmB201EeFor67KwEw3-m0Vh_fuwbWjVktgIxD16HJMESIJOYz3MD55A26IlzT6ylck5w/exec';
+import { ANALYTICS_ENDPOINT } from './analytics-config.js';
 
-function getUserId() {
-  let uid = localStorage.getItem('kitapdf_uid');
-  if (!uid) {
-    uid = 'user_' + Math.random().toString(36).substr(2, 9);
-    localStorage.setItem('kitapdf_uid', uid);
+const CONSENT_KEY = 'kitapdf_analytics_consent_v1';
+const allowedEvents = new Set(['app_launched', 'tool_used', 'tool_success', 'tool_error']);
+
+export function createAnalyticsTracker({
+  endpoint = ANALYTICS_ENDPOINT,
+  storage = () => globalThis.localStorage,
+  fetchRequest = (...args) => globalThis.fetch(...args),
+  userAgent = () => globalThis.navigator?.userAgent || '',
+  version = '6.0.0'
+} = {}) {
+  function getConsent() {
+    return storage().getItem(CONSENT_KEY);
   }
-  return uid;
+
+  function isConfigured() {
+    try {
+      return new URL(endpoint).protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }
+
+  function trackEvent(eventName, toolName = '-') {
+    if (!isConfigured() || getConsent() !== 'granted' || !allowedEvents.has(eventName)) return;
+
+    const agent = userAgent();
+    const os = agent.includes('Win')
+      ? 'Windows'
+      : agent.includes('Mac')
+        ? 'MacOS'
+        : agent.includes('Linux')
+          ? 'Linux'
+          : 'Unknown';
+    const tool = /^[a-z0-9-]{1,48}$/.test(toolName) ? toolName : '-';
+    const payload = { event: eventName, tool, os, version };
+
+    Promise.resolve()
+      .then(() => fetchRequest(endpoint, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+      }))
+      .catch(() => {});
+  }
+
+  function setConsent(consent) {
+    if (consent !== 'granted' && consent !== 'denied') {
+      throw new Error('Choose whether to allow optional analytics.');
+    }
+    storage().setItem(CONSENT_KEY, consent);
+    if (consent === 'granted') trackEvent('app_launched');
+  }
+
+  return { getConsent, isConfigured, setConsent, trackEvent };
 }
 
-function getOS() {
-  const ua = navigator.userAgent;
-  if (ua.indexOf("Win") !== -1) return "Windows";
-  if (ua.indexOf("Mac") !== -1) return "MacOS";
-  if (ua.indexOf("Linux") !== -1) return "Linux";
-  return "Unknown";
-}
-
-export function trackEvent(eventName, toolName = '-') {
-  if (!WEB_APP_URL || WEB_APP_URL.includes('URL_DARI_GOOGLE_SCRIPT')) return;
-
-  const payload = {
-    event: eventName,
-    tool: toolName,
-    os: getOS(),
-    uid: getUserId(),
-    version: '6.0.0'
-  };
-
-  fetch(WEB_APP_URL, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' }
-  }).catch(() => { /* Abaikan jika offline */ });
-}
-
-// === SISTEM DETAK JANTUNG (HEARTBEAT) ===
-// Kirim sinyal "Online" setiap 3 menit
-setInterval(() => {
-  trackEvent('heartbeat');
-}, 3 * 60 * 1000); // 3 menit = 180.000 ms
+const analytics = createAnalyticsTracker();
+export const getAnalyticsConsent = analytics.getConsent;
+export const isAnalyticsConfigured = analytics.isConfigured;
+export const setAnalyticsConsent = analytics.setConsent;
+export const trackEvent = analytics.trackEvent;

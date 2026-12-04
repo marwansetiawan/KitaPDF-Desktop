@@ -1,6 +1,11 @@
 import { TOOLS, getTool, CATEGORIES } from './tools.js';
 import { syncRemoteSponsor, applySponsors } from './sponsor.js';
-import { trackEvent } from './tracker.js';
+import {
+  getAnalyticsConsent,
+  isAnalyticsConfigured,
+  setAnalyticsConsent,
+  trackEvent
+} from './tracker.js';
 
 let activeTool = null;
 let uploadedFiles = [];
@@ -53,6 +58,7 @@ function initTheme() {
 
 function initApp() {
   initTheme();
+  initAnalyticsConsent();
   ['total-tools-nav', 'total-tools-hero', 'total-tools-about'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.textContent = TOOLS.length;
@@ -60,6 +66,7 @@ function initApp() {
 
   renderCategories();
   renderTools();
+  document.getElementById('search-input')?.addEventListener('input', renderTools);
   setupDropzone();
 
   // Cegah Electron menavigasi halaman jika file di-drop di luar dropzone
@@ -68,6 +75,40 @@ function initApp() {
 
   syncRemoteSponsor().then(() => applySponsors());
   trackEvent('app_launched');
+}
+
+function initAnalyticsConsent() {
+  localStorage.removeItem('kitapdf_uid');
+  const banner = document.getElementById('analytics-consent');
+  const settings = document.getElementById('analytics-settings');
+  const separator = document.getElementById('analytics-settings-separator');
+  const accept = document.getElementById('analytics-accept');
+  const decline = document.getElementById('analytics-decline');
+
+  if (!isAnalyticsConfigured()) {
+    settings?.classList.add('hidden');
+    separator?.classList.add('hidden');
+    banner?.classList.add('hidden');
+    return;
+  }
+
+  settings?.classList.remove('hidden');
+  separator?.classList.remove('hidden');
+  if (getAnalyticsConsent() === 'granted' || getAnalyticsConsent() === 'denied') {
+    banner?.classList.add('hidden');
+  } else {
+    banner?.classList.remove('hidden');
+  }
+
+  settings?.addEventListener('click', () => banner?.classList.remove('hidden'));
+  accept?.addEventListener('click', () => {
+    setAnalyticsConsent('granted');
+    banner?.classList.add('hidden');
+  });
+  decline?.addEventListener('click', () => {
+    setAnalyticsConsent('denied');
+    banner?.classList.add('hidden');
+  });
 }
 
 function renderCategories() {
@@ -92,7 +133,7 @@ function renderTools() {
   if (!grid) return;
 
   const searchInput = document.getElementById('search-input');
-  const query = searchInput ? searchInput.value.toLowerCase() : '';
+  const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
 
   const filtered = TOOLS.filter(t =>
     (currentCategory === 'all' || t.category === currentCategory) &&
