@@ -11,54 +11,61 @@ deployed. No telemetry is sent from a build with an empty endpoint.
 
 ## Private dashboard hosting
 
-The `/admin` dashboard is served by the Worker and protected by Cloudflare
-Access. Keep this same-origin setup for the private dashboard: the GitHub
-repository holds the source, and GitHub Actions deploys the Worker after
-Cloudflare credentials are added as repository secrets. Do not commit Cloudflare
-API tokens or account credentials.
+The dashboard stays on the Cloudflare Worker `workers.dev` hostname; GitHub
+Actions deploys it from this repository. A GitHub OAuth App authenticates the
+administrator, and the Worker only creates a session after GitHub confirms the
+configured, verified admin email. The session is signed with an HMAC secret and
+stored in a Secure, HttpOnly, SameSite=Lax cookie for eight hours. No custom
+domain or GitHub Pages site is required.
 
-GitHub Pages is a separate static host and is not the current dashboard target.
-Its default site is public, and moving this UI there would require a separate
-authentication and API-origin design to preserve private access. The current
-Worker dashboard can be opened at `/admin` on its Access-protected hostname.
+The OAuth client secret, allowlisted email, and session-signing key are runtime
+secrets. Do not put them in source, commit them, or send them in chat.
 
 ## Deploy
 
-1. Create a Cloudflare D1 database named `kitapdf-analytics`:
+1. Create a Cloudflare account and enable its `workers.dev` subdomain. Create a
+   Cloudflare D1 database named `kitapdf-analytics`:
 
    ```sh
    npx wrangler d1 create kitapdf-analytics
    ```
 
-   Save the returned database ID securely; it is required by the deployment
-   workflow, which applies the migration automatically.
-
-2. Add a custom hostname for the Worker and create a Cloudflare Access
-   self-hosted application for that hostname. Require email one-time PIN and
-   allow only the administrator email address(es). Protect `/admin*` and
-   `/api/dashboard*`. The Worker independently validates the Access JWT.
-3. Configure these GitHub repository **Actions secrets**:
+   Save the returned database ID securely. Add these three GitHub repository
+   **Actions secrets** to permit the first Worker deployment:
 
    - `CLOUDFLARE_API_TOKEN` — token with permissions to deploy Workers and
      manage D1 in the target account.
    - `CLOUDFLARE_ACCOUNT_ID`
    - `ANALYTICS_D1_DATABASE_ID`
-   - `ANALYTICS_ACCESS_TEAM_DOMAIN` — for example,
-     `your-team.cloudflareaccess.com`.
-   - `ANALYTICS_ACCESS_AUD` — audience tag from the Access application.
-   - `ANALYTICS_ADMIN_HOSTNAME` — the custom hostname routed to the Worker.
 
-   The workflow intentionally skips deployment until all six secrets exist.
-   Once configured, changes to `analytics/` on `main` automatically apply
-   migrations and deploy the Worker. A manual run is also available from the
-   repository Actions tab.
+   The workflow deploys the Worker and applies D1 migrations. Until OAuth
+   secrets are configured, the dashboard displays a locked setup screen.
 
-4. Add a Cloudflare rate-limiting rule for `POST /api/events`. The endpoint is
-   public by design so desktop users do not need an account or API secret.
+2. After the first deployment, copy the Worker URL from the GitHub Actions log.
+   In GitHub **Settings → Developer settings → OAuth Apps**, create an OAuth App
+   with that URL as its homepage and `https://<worker-url>/auth/callback` as its
+   callback URL. The app requests only the `user:email` scope.
+
+3. Add these four GitHub Actions secrets:
+
+   - `GITHUB_OAUTH_CLIENT_ID`
+   - `GITHUB_OAUTH_CLIENT_SECRET`
+   - `DASHBOARD_ADMIN_EMAIL` — the administrator's verified GitHub email.
+   - `DASHBOARD_SESSION_SECRET` — at least 32 random characters. Generate one
+     locally, for example with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+
+   The next deployment transfers these values directly into Worker secrets.
+   Changes to `analytics/` on `main` automatically deploy; a manual run is also
+   available from the repository Actions tab.
+
+4. Configure a Cloudflare rate-limiting rule for `POST /api/events`. This
+   endpoint is public by design so desktop users do not need an account or API
+   secret.
 5. After deployment, set `ANALYTICS_ENDPOINT` in
-   `src/js/analytics-config.js` to `https://<admin-hostname>/api/events`, rebuild,
+   `src/js/analytics-config.js` to `https://<worker-url>/api/events`, rebuild,
    and distribute the app. The app asks for opt-in before sending any events.
-6. Open `https://<admin-hostname>/admin` and sign in using an allowlisted email.
+6. Open `https://<worker-url>/admin` and sign in through GitHub. Only the email
+   configured in `DASHBOARD_ADMIN_EMAIL` is authorized.
 
 The deployment workflow never commits or logs the generated Wrangler config.
 It contains account-specific IDs and is created only on the ephemeral runner.

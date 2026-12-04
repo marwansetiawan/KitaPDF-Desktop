@@ -21,18 +21,16 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ANALYTICS_D1_DATABASE_ID: ${{ secrets.ANALYTICS_D1_DATABASE_ID }}
-          ANALYTICS_ACCESS_TEAM_DOMAIN: ${{ secrets.ANALYTICS_ACCESS_TEAM_DOMAIN }}
-          ANALYTICS_ACCESS_AUD: ${{ secrets.ANALYTICS_ACCESS_AUD }}
-          ANALYTICS_ADMIN_HOSTNAME: ${{ secrets.ANALYTICS_ADMIN_HOSTNAME }}
+          GITHUB_OAUTH_CLIENT_ID: ${{ secrets.GITHUB_OAUTH_CLIENT_ID }}
+          GITHUB_OAUTH_CLIENT_SECRET: ${{ secrets.GITHUB_OAUTH_CLIENT_SECRET }}
+          DASHBOARD_ADMIN_EMAIL: ${{ secrets.DASHBOARD_ADMIN_EMAIL }}
+          DASHBOARD_SESSION_SECRET: ${{ secrets.DASHBOARD_SESSION_SECRET }}
         run: |
           missing=()
           for name in \
             CLOUDFLARE_API_TOKEN \
             CLOUDFLARE_ACCOUNT_ID \
-            ANALYTICS_D1_DATABASE_ID \
-            ANALYTICS_ACCESS_TEAM_DOMAIN \
-            ANALYTICS_ACCESS_AUD \
-            ANALYTICS_ADMIN_HOSTNAME; do
+            ANALYTICS_D1_DATABASE_ID; do
             if [[ -z "${!name}" ]]; then
               missing+=("$name")
             fi
@@ -40,9 +38,19 @@ jobs:
 
           if (( ${#missing[@]} > 0 )); then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Analytics deploy skipped. Configure the required repository secrets before deploying."
+            echo "::notice::Analytics deploy skipped. Configure the Cloudflare API token, account ID, and D1 database ID secrets."
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [[ -n "$GITHUB_OAUTH_CLIENT_ID" &&
+                -n "$GITHUB_OAUTH_CLIENT_SECRET" &&
+                -n "$DASHBOARD_ADMIN_EMAIL" &&
+                ${#DASHBOARD_SESSION_SECRET} -ge 32 ]]; then
+            echo "oauth_ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "oauth_ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub OAuth secrets are incomplete or the session secret is too short; the Worker will deploy with dashboard login locked."
           fi
 
       - name: Check out repository
@@ -59,42 +67,21 @@ jobs:
         if: steps.preflight.outputs.ready == 'true'
         env:
           ANALYTICS_D1_DATABASE_ID: ${{ secrets.ANALYTICS_D1_DATABASE_ID }}
-          ANALYTICS_ACCESS_TEAM_DOMAIN: ${{ secrets.ANALYTICS_ACCESS_TEAM_DOMAIN }}
-          ANALYTICS_ACCESS_AUD: ${{ secrets.ANALYTICS_ACCESS_AUD }}
-          ANALYTICS_ADMIN_HOSTNAME: ${{ secrets.ANALYTICS_ADMIN_HOSTNAME }}
         run: |
           node --input-type=module <<'NODE'
           import { readFileSync, writeFileSync } from 'node:fs';
 
           const databaseId = process.env.ANALYTICS_D1_DATABASE_ID;
-          const teamDomain = process.env.ANALYTICS_ACCESS_TEAM_DOMAIN;
-          const audience = process.env.ANALYTICS_ACCESS_AUD;
-          const hostname = process.env.ANALYTICS_ADMIN_HOSTNAME;
 
           if (!/^[0-9a-f-]{36}$/i.test(databaseId || '')) {
             throw new Error('ANALYTICS_D1_DATABASE_ID must be a D1 UUID.');
           }
-          if (!/^[a-z0-9.-]+$/i.test(teamDomain || '')) {
-            throw new Error('ANALYTICS_ACCESS_TEAM_DOMAIN is invalid.');
-          }
-          if (!audience || /[\r\n"]/u.test(audience)) {
-            throw new Error('ANALYTICS_ACCESS_AUD is invalid.');
-          }
-          if (!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(hostname || '')) {
-            throw new Error('ANALYTICS_ADMIN_HOSTNAME must be a fully qualified domain name.');
-          }
 
           const source = readFileSync('analytics/wrangler.toml', 'utf8');
           const config = source
-            .replace('REPLACE_WITH_D1_DATABASE_ID', databaseId)
-            .replace('your-team.cloudflareaccess.com', teamDomain)
-            .replace('REPLACE_WITH_ACCESS_APPLICATION_AUD', audience)
-            .replace(
-              'workers_dev = true',
-              `workers_dev = true\n\n[[routes]]\npattern = "${hostname}"\ncustom_domain = true`
-            );
+            .replace('REPLACE_WITH_D1_DATABASE_ID', databaseId);
 
-          if (config === source || /REPLACE_WITH_|your-team\.cloudflareaccess\.com/u.test(config)) {
+          if (config === source || /REPLACE_WITH_/u.test(config)) {
             throw new Error('The deployment configuration still contains a placeholder.');
           }
           writeFileSync('analytics/wrangler.deploy.toml', config, { mode: 0o600 });
@@ -113,3 +100,18 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4 deploy --config analytics/wrangler.deploy.toml
+
+      - name: Configure GitHub OAuth secrets on Worker
+        if: steps.preflight.outputs.ready == 'true' && steps.preflight.outputs.oauth_ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GITHUB_OAUTH_CLIENT_ID: ${{ secrets.GITHUB_OAUTH_CLIENT_ID }}
+          GITHUB_OAUTH_CLIENT_SECRET: ${{ secrets.GITHUB_OAUTH_CLIENT_SECRET }}
+          DASHBOARD_ADMIN_EMAIL: ${{ secrets.DASHBOARD_ADMIN_EMAIL }}
+          DASHBOARD_SESSION_SECRET: ${{ secrets.DASHBOARD_SESSION_SECRET }}
+        run: |
+          printf '%s' "$GITHUB_OAUTH_CLIENT_ID" | npx --yes wrangler@4 secret put GITHUB_OAUTH_CLIENT_ID --config analytics/wrangler.deploy.toml
+          printf '%s' "$GITHUB_OAUTH_CLIENT_SECRET" | npx --yes wrangler@4 secret put GITHUB_OAUTH_CLIENT_SECRET --config analytics/wrangler.deploy.toml
+          printf '%s' "$DASHBOARD_ADMIN_EMAIL" | npx --yes wrangler@4 secret put DASHBOARD_ADMIN_EMAIL --config analytics/wrangler.deploy.toml
+          printf '%s' "$DASHBOARD_SESSION_SECRET" | npx --yes wrangler@4 secret put DASHBOARD_SESSION_SECRET --config analytics/wrangler.deploy.toml

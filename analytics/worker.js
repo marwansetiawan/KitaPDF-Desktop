@@ -1,6 +1,9 @@
 const allowedEvents = new Set(['app_launched', 'tool_used', 'tool_success', 'tool_error']);
 const allowedOperatingSystems = new Set(['Windows', 'MacOS', 'Linux', 'Unknown']);
 const retentionDays = 90;
+const sessionCookieName = 'kitapdf_dashboard_session';
+const stateCookieName = 'kitapdf_oauth_state';
+const sessionLifetimeSeconds = 8 * 60 * 60;
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -9,10 +12,6 @@ const corsHeaders = {
   'Cache-Control': 'no-store',
   'X-Content-Type-Options': 'nosniff'
 };
-
-let cachedAccessKeys;
-let cachedAccessKeysAt = 0;
-let cachedAccessKeysUrl = '';
 
 function jsonResponse(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -25,86 +24,233 @@ function jsonResponse(data, status = 200, extraHeaders = {}) {
   });
 }
 
+function encodeBase64Url(value) {
+  const bytes = value instanceof Uint8Array ? value : new TextEncoder().encode(value);
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
 function decodeBase64Url(value) {
   const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
   const padded = base64 + '='.repeat((4 - base64.length % 4) % 4);
   return Uint8Array.from(atob(padded), character => character.charCodeAt(0));
 }
 
-function decodeJwtSegment(value) {
-  return JSON.parse(new TextDecoder().decode(decodeBase64Url(value)));
+function readCookie(request, name) {
+  const cookies = request.headers.get('Cookie') || '';
+  for (const entry of cookies.split(';')) {
+    const separator = entry.indexOf('=');
+    if (separator < 0) continue;
+    if (entry.slice(0, separator).trim() === name) return entry.slice(separator + 1).trim();
+  }
+  return '';
 }
 
-async function getAccessKeys(url) {
-  if (cachedAccessKeys && cachedAccessKeysUrl === url && Date.now() - cachedAccessKeysAt < 3600000) {
-    return cachedAccessKeys;
-  }
-  const response = await fetch(url, { headers: { Accept: 'application/json' } });
-  if (!response.ok) throw new Error('Access public keys could not be loaded.');
-  const data = await response.json();
-  if (!Array.isArray(data.keys)) throw new Error('Access public keys response is invalid.');
-  cachedAccessKeys = data.keys;
-  cachedAccessKeysAt = Date.now();
-  cachedAccessKeysUrl = url;
-  return cachedAccessKeys;
+function authConfigured(env) {
+  return Boolean(
+    env.GITHUB_OAUTH_CLIENT_ID &&
+    env.GITHUB_OAUTH_CLIENT_SECRET &&
+    env.DASHBOARD_ADMIN_EMAIL &&
+    env.DASHBOARD_SESSION_SECRET &&
+    env.DASHBOARD_SESSION_SECRET.length >= 32
+  );
 }
 
-async function verifyAccessToken(request, env) {
-  const teamDomain = env.ACCESS_TEAM_DOMAIN;
-  const audience = env.ACCESS_AUD;
-  const token = request.headers.get('Cf-Access-Jwt-Assertion');
-  if (
-    typeof teamDomain !== 'string' ||
-    !/^[a-z0-9.-]+$/i.test(teamDomain) ||
-    typeof audience !== 'string' ||
-    !audience ||
-    !token
-  ) {
-    return false;
-  }
+function cookie(name, value, maxAge) {
+  return `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+}
 
-  const parts = token.split('.');
-  if (parts.length !== 3) return false;
+function redirectResponse(url, cookies = []) {
+  const headers = new Headers({
+    Location: url,
+    'Cache-Control': 'no-store',
+    'Referrer-Policy': 'no-referrer'
+  });
+  for (const value of cookies) headers.append('Set-Cookie', value);
+  return new Response(null, { status: 303, headers });
+}
+
+async function createSession(email, secret) {
+  const payload = encodeBase64Url(JSON.stringify({
+    email,
+    exp: Math.floor(Date.now() / 1000) + sessionLifetimeSeconds
+  }));
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
+  return `${payload}.${encodeBase64Url(new Uint8Array(signature))}`;
+}
+
+async function verifySession(request, env) {
+  if (!authConfigured(env)) return false;
+  const token = readCookie(request, sessionCookieName);
+  const [payload, signature, extra] = token.split('.');
+  if (!payload || !signature || extra) return false;
 
   try {
-    const header = decodeJwtSegment(parts[0]);
-    const claims = decodeJwtSegment(parts[1]);
-    const now = Math.floor(Date.now() / 1000);
-    const issuer = `https://${teamDomain}`;
-    const aud = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+    const claims = JSON.parse(new TextDecoder().decode(decodeBase64Url(payload)));
     if (
-      header.alg !== 'RS256' ||
-      claims.iss !== issuer ||
-      !aud.includes(audience) ||
+      typeof claims.email !== 'string' ||
+      claims.email.toLowerCase() !== env.DASHBOARD_ADMIN_EMAIL.toLowerCase() ||
       !Number.isFinite(claims.exp) ||
-      claims.exp <= now ||
-      (Number.isFinite(claims.nbf) && claims.nbf > now)
-    ) {
-      return false;
-    }
+      claims.exp <= Math.floor(Date.now() / 1000)
+    ) return false;
 
-    const keysUrl = `${issuer}/cdn-cgi/access/certs`;
-    const key = (await getAccessKeys(keysUrl)).find(candidate =>
-      candidate.kid === header.kid && candidate.kty === 'RSA'
-    );
-    if (!key) return false;
-
-    const cryptoKey = await crypto.subtle.importKey(
-      'jwk',
-      key,
-      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    const key = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(env.DASHBOARD_SESSION_SECRET),
+      { name: 'HMAC', hash: 'SHA-256' },
       false,
       ['verify']
     );
     return crypto.subtle.verify(
-      'RSASSA-PKCS1-v1_5',
-      cryptoKey,
-      decodeBase64Url(parts[2]),
-      new TextEncoder().encode(`${parts[0]}.${parts[1]}`)
+      'HMAC',
+      key,
+      decodeBase64Url(signature),
+      new TextEncoder().encode(payload)
     );
   } catch {
     return false;
   }
+}
+
+async function startGitHubLogin(request, env) {
+  if (!authConfigured(env)) {
+    return new Response('GitHub sign-in is not configured yet.', {
+      status: 503,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
+    });
+  }
+
+  const stateBytes = crypto.getRandomValues(new Uint8Array(32));
+  const state = encodeBase64Url(stateBytes);
+  const callback = new URL('/auth/callback', request.url);
+  const authorize = new URL('https://github.com/login/oauth/authorize');
+  authorize.searchParams.set('client_id', env.GITHUB_OAUTH_CLIENT_ID);
+  authorize.searchParams.set('redirect_uri', callback.href);
+  authorize.searchParams.set('scope', 'user:email');
+  authorize.searchParams.set('state', state);
+
+  const headers = new Headers({
+    Location: authorize.href,
+    'Cache-Control': 'no-store',
+    'Referrer-Policy': 'no-referrer'
+  });
+  headers.append('Set-Cookie', cookie(stateCookieName, state, 600));
+  return new Response(null, { status: 302, headers });
+}
+
+async function finishGitHubLogin(request, env) {
+  const url = new URL(request.url);
+  const state = url.searchParams.get('state') || '';
+  const expectedState = readCookie(request, stateCookieName);
+  const code = url.searchParams.get('code') || '';
+  const clearState = cookie(stateCookieName, '', 0);
+
+  if (!authConfigured(env)) {
+    return new Response('GitHub sign-in is not configured yet.', {
+      status: 503,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Set-Cookie': clearState }
+    });
+  }
+  if (!state || !expectedState || state !== expectedState || !code) {
+    return new Response('GitHub sign-in could not be verified. Please try again.', {
+      status: 400,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Set-Cookie': clearState }
+    });
+  }
+
+  try {
+    const tokenResponse = await fetch('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'User-Agent': 'KitaPDF-Analytics'
+      },
+      body: JSON.stringify({
+        client_id: env.GITHUB_OAUTH_CLIENT_ID,
+        client_secret: env.GITHUB_OAUTH_CLIENT_SECRET,
+        code,
+        redirect_uri: new URL('/auth/callback', request.url).href
+      })
+    });
+    const tokenData = await tokenResponse.json();
+    if (!tokenResponse.ok || typeof tokenData.access_token !== 'string') {
+      return new Response('GitHub sign-in failed. Please try again.', {
+        status: 401,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Set-Cookie': clearState }
+      });
+    }
+
+    const emailsResponse = await fetch('https://api.github.com/user/emails', {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${tokenData.access_token}`,
+        'User-Agent': 'KitaPDF-Analytics',
+        'X-GitHub-Api-Version': '2022-11-28'
+      }
+    });
+    const emails = await emailsResponse.json();
+    const allowedEmail = env.DASHBOARD_ADMIN_EMAIL.trim().toLowerCase();
+    const allowed = emailsResponse.ok && Array.isArray(emails) && emails.some(entry =>
+      entry && entry.verified === true &&
+      typeof entry.email === 'string' &&
+      entry.email.trim().toLowerCase() === allowedEmail
+    );
+    if (!allowed) {
+      return new Response('This GitHub account is not authorized to view the dashboard.', {
+        status: 403,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Set-Cookie': clearState }
+      });
+    }
+
+    const session = await createSession(allowedEmail, env.DASHBOARD_SESSION_SECRET);
+    return redirectResponse(new URL('/admin', request.url).href, [
+      clearState,
+      cookie(sessionCookieName, session, sessionLifetimeSeconds)
+    ]);
+  } catch {
+    return new Response('GitHub sign-in could not be completed. Please try again.', {
+      status: 502,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Set-Cookie': clearState }
+    });
+  }
+}
+
+function loginPage(configured) {
+  const message = configured
+    ? 'Masuk menggunakan GitHub. Hanya akun dengan email admin terverifikasi yang diizinkan.'
+    : 'Login GitHub belum dikonfigurasi. Dashboard tetap terkunci sampai OAuth selesai disiapkan.';
+  const action = configured
+    ? '<a class="button" href="/auth/login">Masuk dengan GitHub</a>'
+    : '<span class="button disabled">Login belum tersedia</span>';
+  return `<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Login · KitaPDF Analytics</title>
+  <style>
+    :root { color-scheme: light dark; font: 15px/1.5 system-ui, sans-serif; --bg:#f4f7fb; --surface:#fff; --text:#152238; --muted:#65748b; --border:#e3e9f2; --accent:#2864dc; }
+    * { box-sizing:border-box; } body { display:grid; min-height:100vh; margin:0; padding:24px; place-items:center; background:var(--bg); color:var(--text); }
+    main { width:min(100%, 430px); padding:32px; border:1px solid var(--border); border-radius:20px; background:var(--surface); box-shadow:0 12px 40px rgba(27,49,82,.08); }
+    .mark { display:grid; width:46px; height:46px; margin-bottom:22px; place-items:center; border-radius:14px; background:var(--accent); color:#fff; font-size:20px; font-weight:800; }
+    h1 { margin:0; font-size:23px; letter-spacing:-.04em; } p { margin:10px 0 24px; color:var(--muted); font-size:13px; }
+    .button { display:inline-flex; min-height:44px; align-items:center; justify-content:center; padding:0 17px; border-radius:10px; background:var(--accent); color:#fff; font-weight:650; text-decoration:none; }
+    .disabled { background:#73819a; cursor:not-allowed; }
+    @media(prefers-color-scheme:dark) { :root { --bg:#0c1422; --surface:#131f31; --text:#edf3fc; --muted:#9aabc2; --border:#26364c; --accent:#2864dc; } }
+  </style>
+</head>
+<body><main><div class="mark" aria-hidden="true">K</div><h1>KitaPDF Analytics</h1><p>${message}</p>${action}</main></body>
+</html>`;
 }
 
 function getCountry(request) {
@@ -157,7 +303,7 @@ function getCutoff(days) {
 }
 
 async function getDashboardData(request, env) {
-  if (!await verifyAccessToken(request, env)) {
+  if (!await verifySession(request, env)) {
     return jsonResponse({ error: 'Dashboard authentication required.' }, 401);
   }
 
@@ -234,6 +380,7 @@ const dashboardHtml = `<!doctype html>
     .subtitle { margin-top: 5px; font-size: 13px; }
     .period-control { display: flex; align-items: center; gap: 10px; color: var(--muted); font-weight: 600; }
     select { min-height: 40px; padding: 0 34px 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); }
+    .logout-button { min-height: 40px; padding: 0 13px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); cursor: pointer; font-weight: 600; }
     .privacy-note { margin: 0 0 20px; padding: 12px 15px; border: 1px solid #cfe8dc; border-radius: 12px; background: #f0faf5; color: #276247; font-size: 12px; }
     #status { min-height: 20px; margin: 0 0 12px; color: #b42318; font-size: 13px; }
     #status:empty { display: none; }
@@ -277,6 +424,7 @@ const dashboardHtml = `<!doctype html>
       .topbar { align-items: flex-start; flex-direction: column; }
       .period-control { width: 100%; justify-content: space-between; }
       .period-control select { flex: 1; max-width: 190px; }
+      .logout-form { align-self: flex-end; }
       .stats { gap: 10px; }
       .stat { min-height: 112px; padding: 15px; }
       .stat-value { font-size: 24px; }
@@ -307,6 +455,9 @@ const dashboardHtml = `<!doctype html>
           <option value="90">90 hari terakhir</option>
         </select>
       </label>
+      <form class="logout-form" method="post" action="/auth/logout">
+        <button class="logout-button" type="submit">Keluar</button>
+      </form>
     </header>
     <p class="privacy-note">Privasi: data yang ditampilkan adalah hitungan agregat. Ini bukan jumlah pengguna unik dan tidak mencakup isi atau nama dokumen.</p>
     <p id="status" role="status" aria-live="polite"></p>
@@ -479,9 +630,11 @@ const dashboardHtml = `<!doctype html>
       status.textContent = 'Memuat data analitik…';
       try {
         const response = await fetch('/api/dashboard?days=' + encodeURIComponent(days), { cache: 'no-store' });
-        if (!response.ok) throw new Error(response.status === 401
-          ? 'Sesi Cloudflare Access tidak tersedia. Masuk kembali untuk melihat dashboard.'
-          : 'Data analitik gagal dimuat. Coba muat ulang halaman.');
+        if (response.status === 401) {
+          window.location.replace('/admin');
+          return;
+        }
+        if (!response.ok) throw new Error('Data analitik gagal dimuat. Coba muat ulang halaman.');
         const data = await response.json();
         document.getElementById('total-events').textContent = formatNumber(data.totalEvents);
         document.getElementById('country-count').textContent = formatNumber(data.countries.length);
@@ -519,6 +672,24 @@ export default {
       return recordEvent(request, env);
     }
 
+    if (pathname === '/auth/login') {
+      if (request.method !== 'GET') return jsonResponse({ error: 'Method not allowed.' }, 405);
+      return startGitHubLogin(request, env);
+    }
+
+    if (pathname === '/auth/callback') {
+      if (request.method !== 'GET') return jsonResponse({ error: 'Method not allowed.' }, 405);
+      return finishGitHubLogin(request, env);
+    }
+
+    if (pathname === '/auth/logout') {
+      if (request.method !== 'POST') return jsonResponse({ error: 'Method not allowed.' }, 405);
+      return redirectResponse(new URL('/admin', request.url).href, [
+        cookie(sessionCookieName, '', 0),
+        cookie(stateCookieName, '', 0)
+      ]);
+    }
+
     if (pathname === '/api/dashboard') {
       if (request.method !== 'GET') return jsonResponse({ error: 'Method not allowed.' }, 405);
       return getDashboardData(request, env);
@@ -526,18 +697,16 @@ export default {
 
     if (pathname === '/admin') {
       if (request.method !== 'GET') return jsonResponse({ error: 'Method not allowed.' }, 405);
-      if (!await verifyAccessToken(request, env)) {
-        return new Response('Dashboard authentication required.', {
-          status: 401,
-          headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
-        });
-      }
-      return new Response(dashboardHtml, {
+      const authenticated = await verifySession(request, env);
+      return new Response(authenticated ? dashboardHtml : loginPage(authConfigured(env)), {
         headers: {
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'no-store',
           'X-Content-Type-Options': 'nosniff',
-          'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"
+          'Referrer-Policy': 'no-referrer',
+          'Content-Security-Policy': authenticated
+            ? "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+            : "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"
         }
       });
     }

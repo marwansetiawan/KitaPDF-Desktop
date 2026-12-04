@@ -3,10 +3,6 @@ main = "worker.js"
 compatibility_date = "2026-12-04"
 workers_dev = true
 
-[vars]
-ACCESS_TEAM_DOMAIN = "your-team.cloudflareaccess.com"
-ACCESS_AUD = "REPLACE_WITH_ACCESS_APPLICATION_AUD"
-
 [[d1_databases]]
 binding = "DB"
 database_name = "kitapdf-analytics"
