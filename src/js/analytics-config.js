@@ -1,2 +1,2 @@
-// Set this to the deployed Worker /api/events URL before enabling analytics.
-export const ANALYTICS_ENDPOINT = '';
+// Events are sent only after the user opts in.
+export const ANALYTICS_ENDPOINT = 'https://kitapdf-analytics.kitapdf-tools.workers.dev/api/events';
