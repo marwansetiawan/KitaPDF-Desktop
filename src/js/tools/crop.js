@@ -1,24 +1,57 @@
+import { parsePageRanges } from '../page-ranges.js';
+
 const { PDFDocument } = PDFLib;
+const pointsPerMillimeter = 72 / 25.4;
 
 export default {
-  id: 'crop', 
-  title: 'Crop PDF', 
-  desc: 'Crop PDF page margins (in millimeters).', 
-  category: 'edit', 
-  multiple: false, 
-  accept: 'application/pdf', 
+  id: 'crop',
+  title: 'Crop PDF',
+  desc: 'Crop all or selected pages with independent top, right, bottom, and left margins.',
+  category: 'edit',
+  multiple: false,
+  accept: 'application/pdf',
   icon: '✂️',
-  async run({ files, options }) {
+  async run({ files, options = {}, onProgress = () => {} }) {
+    if (!files?.[0]?.buffer) throw new Error('Choose a PDF to crop.');
+    const uniformMargin = options.margin === undefined ? 10 : Number(options.margin);
+    const margins = {
+      top: Number(options.topMarginMm ?? uniformMargin),
+      right: Number(options.rightMarginMm ?? uniformMargin),
+      bottom: Number(options.bottomMarginMm ?? uniformMargin),
+      left: Number(options.leftMarginMm ?? uniformMargin)
+    };
+    if (Object.values(margins).some(margin => !Number.isFinite(margin) || margin < 0 || margin > 500)) {
+      throw new Error('Crop margins must be between 0 and 500 mm.');
+    }
+
     const pdf = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
-    const margin = Number(options.margin || 10) * 72 / 25.4;
-    if (!Number.isFinite(margin) || margin < 0) throw new Error('Enter a valid crop margin.');
-    pdf.getPages().forEach(page => {
-      const { width, height } = page.getSize();
-      if (margin * 2 >= width || margin * 2 >= height) {
-        throw new Error('Crop margin is too large for one or more pages.');
+    const pages = pdf.getPages();
+    const indices = options.cropPages
+      ? parsePageRanges(options.cropPages, pages.length)
+      : pages.map((_page, index) => index);
+    const points = Object.fromEntries(
+      Object.entries(margins).map(([side, margin]) => [side, margin * pointsPerMillimeter])
+    );
+
+    for (let index = 0; index < indices.length; index += 1) {
+      const page = pages[indices[index]];
+      const box = page.getCropBox();
+      const width = box.width - points.left - points.right;
+      const height = box.height - points.top - points.bottom;
+      if (width <= 0 || height <= 0) {
+        throw new Error(`Crop margins are too large for page ${indices[index] + 1}.`);
       }
-      page.setCropBox(margin, margin, width - (margin * 2), height - (margin * 2));
-    });
-    return { bytes: await pdf.save(), name: 'Cropped_Document.pdf' };
+      page.setCropBox(
+        box.x + points.left,
+        box.y + points.bottom,
+        width,
+        height
+      );
+      onProgress(((index + 1) / indices.length) * 90);
+    }
+
+    const bytes = await pdf.save({ useObjectStreams: true });
+    onProgress(100);
+    return { bytes, name: 'Cropped_Document.pdf' };
   }
 };

@@ -1,5 +1,13 @@
 export function parsePageRanges(value, pageCount) {
-  const ranges = String(value || '').split(',').map(part => part.trim());
+  if (!Number.isInteger(pageCount) || pageCount < 1) {
+    throw new Error('The PDF contains no pages.');
+  }
+  const selection = String(value || '').trim();
+  if (selection.toLowerCase() === 'all') {
+    return Array.from({ length: pageCount }, (_page, index) => index);
+  }
+
+  const ranges = selection.split(',').map(part => part.trim());
   if (!ranges.length || ranges.some(part => !part)) {
     throw new Error('Invalid page range.');
   }

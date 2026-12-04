@@ -7,7 +7,12 @@ export function getQpdf() {
     if (typeof factory !== 'function') {
       throw new Error('PDF security engine is unavailable. Restart the app and try again.');
     }
-    qpdfPromise = factory({ noInitialRun: true, print: () => {}, printErr: () => {} });
+    qpdfPromise = Promise.resolve()
+      .then(() => factory({ noInitialRun: true, print: () => {}, printErr: () => {} }))
+      .catch(error => {
+        qpdfPromise = undefined;
+        throw error;
+      });
   }
   return qpdfPromise;
 }

@@ -10,6 +10,7 @@ export default {
   icon: '🔓',
   badge: 'New',
   async run({ files, options = {} }) {
+    if (!files?.[0]?.buffer) throw new Error('Choose a PDF to unlock.');
     const password = typeof options.password === 'string' ? options.password : '';
     const bytes = await transformWithQpdf(
       files[0].buffer,

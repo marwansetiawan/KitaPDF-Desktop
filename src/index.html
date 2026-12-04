@@ -10,10 +10,13 @@
   <script src="../node_modules/@neslinesli93/qpdf-wasm/dist/qpdf.js"></script>
   <script>window.qpdfWasmFactory = window.Module;</script>
   <script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'libs/pdf.worker.min.js';</script>
+  <script src="../node_modules/pptxgenjs/dist/pptxgen.bundle.js"></script>
   <script src="libs/jszip.min.js"></script>
   <script src="libs/xlsx.full.min.js"></script>
   <script src="libs/docx.min.js"></script>
   <script src="libs/tesseract.min.js"></script>
+  <script src="../node_modules/dompurify/dist/purify.min.js"></script>
+  <script src="../node_modules/html2canvas/dist/html2canvas.min.js"></script>
   <script src="libs/jspdf.umd.min.js"></script>
   <script src="libs/mammoth.browser.min.js"></script>
 
@@ -89,7 +92,7 @@
       </button>
       <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-slate-400 bg-white dark:bg-slate-900 px-3.5 py-2 rounded-xl border border-gray-200 dark:border-slate-800">
         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-        100% Processed Locally on Your Device
+        <span id="ws-processing-label">100% Processed Locally on Your Device</span>
       </div>
     </div>
 

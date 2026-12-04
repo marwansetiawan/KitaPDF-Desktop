@@ -139,6 +139,12 @@ function openTool(id) {
   document.getElementById('ws-desc').textContent = activeTool.desc;
   document.getElementById('ws-icon').textContent = activeTool.icon;
   document.getElementById('btn-label').textContent = activeTool.title;
+  const processingLabel = document.getElementById('ws-processing-label');
+  if (processingLabel) {
+    processingLabel.textContent = ['ai-summary', 'translate-pdf'].includes(activeTool.id)
+      ? 'Local extraction; BYOK sends text to your selected AI provider'
+      : '100% Processed Locally on Your Device';
+  }
 
   const fi = document.getElementById('file-input');
   fi.accept = activeTool.accept;
@@ -168,47 +174,254 @@ function renderOptions(toolId) {
 
   const inputCls = 'w-full p-2.5 rounded-lg border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-white text-sm';
 
-  if (toolId === 'merge') {
+  if (toolId === 'pdf2txt') {
+    box.innerHTML = `
+      <label class="block text-sm font-bold mb-2">Pages to Extract</label>
+      <input type="text" id="opt-pages" class="${inputCls}" value="all" placeholder="e.g., 1-3, 5 or all" />
+      <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">Keeps line breaks where possible. Scanned pages need OCR first.</p>`;
+  } else if (toolId === 'txt2pdf') {
+    box.innerHTML = `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-sm font-bold mb-2">Page Size</label>
+          <select id="opt-txt-page-size" class="${inputCls}">
+            <option value="a4" selected>A4</option>
+            <option value="letter">US Letter</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-2">Orientation</label>
+          <select id="opt-txt-orientation" class="${inputCls}">
+            <option value="portrait" selected>Portrait</option>
+            <option value="landscape">Landscape</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-2">Font Size</label>
+          <select id="opt-txt-font-size" class="${inputCls}">
+            <option value="10">Small · 10 pt</option>
+            <option value="12" selected>Medium · 12 pt</option>
+            <option value="14">Large · 14 pt</option>
+            <option value="16">Extra large · 16 pt</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-2">Margin</label>
+          <select id="opt-txt-margin" class="${inputCls}">
+            <option value="10">10 mm</option>
+            <option value="15" selected>15 mm</option>
+            <option value="20">20 mm</option>
+          </select>
+        </div>
+      </div>
+      <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">Long text automatically wraps and continues onto new pages.</p>`;
+  } else if (toolId === 'html2pdf') {
+    box.innerHTML = `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-sm font-bold mb-2">Page Size</label>
+          <select id="opt-html-page-size" class="${inputCls}">
+            <option value="a4" selected>A4</option>
+            <option value="letter">US Letter</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-2">Orientation</label>
+          <select id="opt-html-orientation" class="${inputCls}">
+            <option value="portrait" selected>Portrait</option>
+            <option value="landscape">Landscape</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-2">Margin</label>
+          <select id="opt-html-margin" class="${inputCls}">
+            <option value="5">5 mm</option>
+            <option value="10" selected>10 mm</option>
+            <option value="15">15 mm</option>
+          </select>
+        </div>
+      </div>
+      <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">Scripts, embedded frames, and external images are removed for safe offline rendering.</p>`;
+  } else if (toolId === 'pdf2img') {
+    box.innerHTML = `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-sm font-bold mb-2">Image Resolution</label>
+          <select id="opt-image-resolution" class="${inputCls}">
+            <option value="100">100 DPI · smaller files</option>
+            <option value="150" selected>150 DPI · standard</option>
+            <option value="200">200 DPI · high quality</option>
+            <option value="300">300 DPI · print quality</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-2">JPG Quality</label>
+          <select id="opt-image-quality" class="${inputCls}">
+            <option value="0.75">75% · smaller files</option>
+            <option value="0.85">85%</option>
+            <option value="0.9" selected>90% · recommended</option>
+            <option value="0.95">95% · highest quality</option>
+          </select>
+        </div>
+      </div>
+      <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">Each PDF page becomes one JPG in a ZIP. Higher resolution creates larger images and uses more memory.</p>`;
+  } else if (toolId === 'img2pdf') {
+    box.innerHTML = `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-sm font-bold mb-2">PDF Page Size</label>
+          <select id="opt-image-page-size" class="${inputCls}">
+            <option value="a4" selected>A4</option>
+            <option value="letter">US Letter</option>
+            <option value="image">Fit page to image</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-2">Orientation</label>
+          <select id="opt-image-orientation" class="${inputCls}">
+            <option value="auto" selected>Auto (match image)</option>
+            <option value="portrait">Portrait</option>
+            <option value="landscape">Landscape</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-2">Page Margin</label>
+          <select id="opt-image-margin" class="${inputCls}">
+            <option value="0" selected>None</option>
+            <option value="10">Small · 10 mm</option>
+            <option value="20">Large · 20 mm</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-2">Image Placement</label>
+          <select id="opt-image-fit" class="${inputCls}">
+            <option value="contain" selected>Fit whole image</option>
+            <option value="cover">Fill page (crop edges)</option>
+          </select>
+        </div>
+      </div>
+      <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">Images are placed one per page. “Fill page” crops edges to avoid blank margins.</p>`;
+  } else if (toolId === 'compare') {
+    box.innerHTML = `<p class="text-xs text-gray-500 dark:text-slate-400">Upload the original PDF first and the revised PDF second. The report highlights added and removed text page by page; it does not compare visual or image-only changes.</p>`;
+  } else if (toolId === 'merge') {
     box.innerHTML = `<p class="text-xs text-gray-500 dark:text-slate-400">Use the up/down arrows to arrange the merging order of PDF files.</p>`;
   } else if (toolId === 'split') {
     box.innerHTML = `
       <label class="block text-sm font-bold mb-2">Split Mode</label>
-      <select id="opt-split-mode" class="${inputCls} mb-3" onchange="document.getElementById('split-range-wrap').classList.toggle('hidden', this.value === 'all')">
-        <option value="range">Extract specific page range (1 PDF)</option>
+      <select id="opt-split-mode" class="${inputCls} mb-3" onchange="
+        document.getElementById('split-range-wrap').classList.toggle('hidden', this.value !== 'range');
+        document.getElementById('split-groups-wrap').classList.toggle('hidden', this.value !== 'groups');
+      ">
+        <option value="range">Extract a range into one PDF</option>
         <option value="all">Split every page into separate PDFs (ZIP)</option>
+        <option value="groups">Split into multiple page ranges (ZIP)</option>
       </select>
       <div id="split-range-wrap">
-        <label class="block text-sm font-bold mb-2">Pages (e.g., 1-3, 5)</label>
+        <label class="block text-sm font-bold mb-2">Pages to Keep (e.g., 1-3, 5)</label>
         <input type="text" id="opt-pages" class="${inputCls}" value="1" />
+      </div>
+      <div id="split-groups-wrap" class="hidden">
+        <label class="block text-sm font-bold mb-2">Page Ranges (separate groups with ;)</label>
+        <input type="text" id="opt-groups" class="${inputCls}" placeholder="e.g., 1-3; 4-6; 7" />
+        <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">Each range becomes a separate PDF in the ZIP archive.</p>
       </div>`;
-  } else if (['remove', 'extract'].includes(toolId)) {
-    box.innerHTML = `<label class="block text-sm font-bold mb-2">Pages (e.g., 1-3, 5)</label>
-      <input type="text" id="opt-pages" class="${inputCls}" value="1" />`;
+  } else if (toolId === 'extract') {
+    box.innerHTML = `
+      <label class="block text-sm font-bold mb-2">Pages to Extract</label>
+      <input type="text" id="opt-pages" class="${inputCls} mb-3" value="all" placeholder="e.g., 1-3, 5 or all" />
+      <label class="block text-sm font-bold mb-2">Output</label>
+      <select id="opt-extract-mode" class="${inputCls}">
+        <option value="single" selected>Selected pages in one PDF</option>
+        <option value="separate">One PDF per page (ZIP)</option>
+      </select>`;
+  } else if (toolId === 'remove') {
+    box.innerHTML = `
+      <label class="block text-sm font-bold mb-2">Pages to Remove (e.g., 2-3, 5)</label>
+      <input type="text" id="opt-pages" class="${inputCls}" placeholder="Enter page numbers or ranges" />
+      <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">The remaining pages keep their original order. You cannot remove every page.</p>`;
   } else if (toolId === 'organize-pages') {
-    box.innerHTML = `<label class="block text-sm font-bold mb-2">New Order (e.g., 3, 1, 2 or 1-3)</label>
-      <input type="text" id="opt-order" class="${inputCls}" value="1" />`;
+    box.innerHTML = `
+      <label class="block text-sm font-bold mb-2">New Page Order</label>
+      <input type="text" id="opt-order" class="${inputCls}" value="all" placeholder="e.g., 3, 1-2 or all" />
+      <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">Use “all” to keep the current order. Repeat page numbers to duplicate pages.</p>`;
   } else if (toolId === 'compress') {
     box.innerHTML = `<label class="block text-sm font-bold mb-2">Compression Level</label>
       <select id="opt-level" class="${inputCls}">
-        <option value="low">Lossless (text stays selectable, small savings)</option>
-        <option value="medium" selected>Balanced (pages become images, good savings)</option>
-        <option value="high">Maximum (pages become images, smallest file)</option>
-      </select>`;
+        <option value="low">Lossless (preserve all page content)</option>
+        <option value="medium" selected>Balanced (compress scanned pages, keep searchable pages)</option>
+        <option value="high">Smaller scans (stronger compression, keep searchable pages)</option>
+      </select>
+      <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">Text-based pages remain selectable. Only pages without extractable text are raster-compressed.</p>`;
   } else if (toolId === 'rotate') {
-    box.innerHTML = `<label class="block text-sm font-bold mb-2">Rotation Angle</label>
+    box.innerHTML = `
+      <label class="block text-sm font-bold mb-2">Pages to Rotate</label>
+      <select id="opt-rotate-mode" class="${inputCls} mb-3" onchange="document.getElementById('rotate-range-wrap').classList.toggle('hidden', this.value === 'all')">
+        <option value="all" selected>All pages</option>
+        <option value="range">Selected pages</option>
+      </select>
+      <div id="rotate-range-wrap" class="hidden mb-3">
+        <label class="block text-sm font-bold mb-2">Pages (e.g., 1-3, 5)</label>
+        <input type="text" id="opt-rotate-pages" class="${inputCls}" value="1" />
+      </div>
+      <label class="block text-sm font-bold mb-2">Rotation Angle</label>
       <select id="opt-angle" class="${inputCls}">
-        <option value="90">90°</option><option value="180">180°</option><option value="270">270°</option>
+        <option value="90">90° clockwise</option>
+        <option value="180">180°</option>
+        <option value="270">90° counterclockwise</option>
       </select>`;
   } else if (toolId === 'watermark') {
     box.innerHTML = `
       <label class="block text-sm font-bold mb-2">Watermark Text</label>
       <input type="text" id="opt-text" class="${inputCls} mb-3" value="CONFIDENTIAL" />
-      <label class="block text-sm font-bold mb-2">Opacity</label>
-      <select id="opt-opacity" class="${inputCls}">
-        <option value="0.15">Light (15%)</option>
-        <option value="0.25" selected>Medium (25%)</option>
-        <option value="0.45">Strong (45%)</option>
-      </select>`;
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-sm font-bold mb-2">Position</label>
+          <select id="opt-watermark-position" class="${inputCls}">
+            <option value="diagonal" selected>Diagonal center</option>
+            <option value="center">Center</option>
+            <option value="top">Top center</option>
+            <option value="bottom">Bottom center</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-2">Size</label>
+          <select id="opt-watermark-size" class="${inputCls}">
+            <option value="30">Small</option>
+            <option value="50" selected>Medium</option>
+            <option value="72">Large</option>
+            <option value="100">Extra large</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-2">Rotation</label>
+          <select id="opt-watermark-angle" class="${inputCls}">
+            <option value="0">0°</option>
+            <option value="45" selected>45°</option>
+            <option value="90">90°</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-2">Color</label>
+          <select id="opt-watermark-color" class="${inputCls}">
+            <option value="gray" selected>Gray</option>
+            <option value="black">Black</option>
+            <option value="red">Red</option>
+            <option value="blue">Blue</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-2">Opacity</label>
+          <select id="opt-opacity" class="${inputCls}">
+            <option value="0.15">Light (15%)</option>
+            <option value="0.25" selected>Medium (25%)</option>
+            <option value="0.45">Strong (45%)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-2">Pages</label>
+          <input type="text" id="opt-watermark-pages" class="${inputCls}" placeholder="All pages or e.g. 1-3, 5" />
+        </div>
+      </div>`;
   } else if (toolId === 'pagenumbers') {
     box.innerHTML = `
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -226,27 +439,82 @@ function renderOptions(toolId) {
             <option value="bottom-center">Bottom Center</option>
             <option value="bottom-right">Bottom Right</option>
             <option value="bottom-left">Bottom Left</option>
+            <option value="top-left">Top Left</option>
             <option value="top-center">Top Center</option>
             <option value="top-right">Top Right</option>
           </select>
         </div>
+        <div>
+          <label class="block text-sm font-bold mb-2">Start Number</label>
+          <input type="number" min="1" max="999999" id="opt-num-start" class="${inputCls}" value="1" />
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-2">Margin from Edge (mm)</label>
+          <input type="number" min="0" max="100" step="1" id="opt-num-margin" class="${inputCls}" value="7" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-sm font-bold mb-2">Pages to Number</label>
+          <input type="text" id="opt-num-pages" class="${inputCls}" placeholder="All pages or e.g. 1-3, 5" />
+        </div>
       </div>`;
   } else if (toolId === 'crop') {
-    box.innerHTML = `<label class="block text-sm font-bold mb-2">Margin to Crop (mm)</label>
-      <input type="number" id="opt-margin" min="1" class="${inputCls}" value="10" />`;
+    box.innerHTML = `
+      <label class="block text-sm font-bold mb-2">Crop Margins (mm)</label>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
+        <div><label class="block text-xs font-semibold mb-1">Top</label><input type="number" min="0" max="500" step="1" id="opt-crop-top" class="${inputCls}" value="10" /></div>
+        <div><label class="block text-xs font-semibold mb-1">Right</label><input type="number" min="0" max="500" step="1" id="opt-crop-right" class="${inputCls}" value="10" /></div>
+        <div><label class="block text-xs font-semibold mb-1">Bottom</label><input type="number" min="0" max="500" step="1" id="opt-crop-bottom" class="${inputCls}" value="10" /></div>
+        <div><label class="block text-xs font-semibold mb-1">Left</label><input type="number" min="0" max="500" step="1" id="opt-crop-left" class="${inputCls}" value="10" /></div>
+      </div>
+      <label class="block text-sm font-bold mb-2">Pages to Crop</label>
+      <input type="text" id="opt-crop-pages" class="${inputCls}" placeholder="All pages or e.g. 1-3, 5" />
+      <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">Margins are applied inside the current visible page area.</p>`;
   } else if (toolId === 'metadata') {
     box.innerHTML = `
       <label class="block text-sm font-bold mb-2">Action</label>
       <select id="opt-meta-mode" class="${inputCls} mb-3" onchange="document.getElementById('meta-fields').classList.toggle('hidden', this.value === 'sanitize')">
         <option value="edit">Edit Metadata</option>
-        <option value="sanitize">Sanitize (Strip All Metadata)</option>
+        <option value="sanitize">Sanitize (remove document metadata)</option>
       </select>
       <div id="meta-fields">
         <label class="block text-sm font-bold mb-1">PDF Title</label>
         <input type="text" id="opt-title" class="${inputCls} mb-2" value="My Document" />
         <label class="block text-sm font-bold mb-1">Author</label>
-        <input type="text" id="opt-author" class="${inputCls}" value="Anonymous" />
+        <input type="text" id="opt-author" class="${inputCls} mb-2" value="Anonymous" />
+        <label class="block text-sm font-bold mb-1">Subject</label>
+        <input type="text" id="opt-subject" class="${inputCls} mb-2" />
+        <label class="block text-sm font-bold mb-1">Keywords (comma-separated)</label>
+        <input type="text" id="opt-keywords" class="${inputCls} mb-2" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-bold mb-1">Creator</label>
+            <input type="text" id="opt-creator" class="${inputCls}" value="KitaPDF Desktop" />
+          </div>
+          <div>
+            <label class="block text-sm font-bold mb-1">Producer</label>
+            <input type="text" id="opt-producer" class="${inputCls}" value="KitaPDF Desktop" />
+          </div>
+        </div>
+        <label class="block text-sm font-bold mt-2 mb-1">Creation Date</label>
+        <input type="date" id="opt-creation-date" class="${inputCls}" />
+        <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">Sanitize removes the PDF Info dictionary and catalog XMP metadata only; it does not inspect embedded files or arbitrary page content.</p>
       </div>`;
+  } else if (toolId === 'pdf2markdown') {
+    box.innerHTML = `
+      <label class="block text-sm font-bold mb-2">Pages to Convert</label>
+      <input type="text" id="opt-pages" class="${inputCls}" value="all" placeholder="e.g., 1-3, 5 or all" />
+      <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">Headings are inferred from text size; visual layout and complex tables may not convert exactly.</p>`;
+  } else if (toolId === 'pdf2pptx') {
+    box.innerHTML = `
+      <label class="block text-sm font-bold mb-2">Pages to Convert</label>
+      <input type="text" id="opt-pages" class="${inputCls} mb-3" value="all" placeholder="e.g., 1-3, 5 or all" />
+      <label class="block text-sm font-bold mb-2">Slide Image Resolution</label>
+      <select id="opt-pptx-resolution" class="${inputCls}">
+        <option value="100">100 DPI · smaller file</option>
+        <option value="150" selected>150 DPI · balanced</option>
+        <option value="200">200 DPI · sharper text</option>
+      </select>
+      <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">Each selected PDF page becomes one full-slide image. Slide appearance is preserved, but page content is not individually editable.</p>`;
   } else if (toolId === 'unlock') {
     box.innerHTML = `
       <label class="block text-sm font-bold mb-2">PDF Password (if required)</label>
@@ -350,20 +618,87 @@ function renderOptions(toolId) {
         <option value="ind">Indonesian (ind)</option>
         <option value="eng+ind">English + Indonesian (eng+ind)</option>
       </select>
-      <p class="text-[11px] text-gray-500 dark:text-slate-400 mt-2">First-time OCR downloads language data (~2–15 MB) and caches it locally.</p>`;
+      <p class="text-[11px] text-gray-500 dark:text-slate-400 mt-2">Creates a searchable PDF while keeping the scanned page appearance. First use may download OCR language data.</p>`;
   } else if (toolId === 'ai-summary') {
     const savedKey = localStorage.getItem('kitapdf_ai_key') || '';
     box.innerHTML = `
       <label class="block text-sm font-bold mb-2">Summarization Engine</label>
-      <select id="opt-ai-provider" class="${inputCls} mb-3" onchange="document.getElementById('ai-key-wrap').classList.toggle('hidden', this.value === 'local')">
+      <select id="opt-ai-provider" class="${inputCls} mb-3" onchange="
+        document.getElementById('ai-key-wrap').classList.toggle('hidden', this.value === 'local');
+        document.getElementById('summary-length-wrap').classList.toggle('hidden', this.value !== 'local');
+        document.getElementById('ai-consent-wrap').classList.toggle('hidden', this.value === 'local');
+      ">
         <option value="local">Local Extractive Summary (100% Offline, Free)</option>
         <option value="gemini">Google Gemini API (BYOK)</option>
         <option value="openai">OpenAI API (BYOK)</option>
       </select>
-      <div id="ai-key-wrap" class="hidden">
+      <div id="ai-key-wrap" class="hidden mb-3">
         <label class="block text-sm font-bold mb-1">API Key (stored locally in your browser)</label>
-        <input type="password" id="opt-ai-key" class="${inputCls}" value="${esc(savedKey)}" placeholder="Paste your API key..." />
-      </div>`;
+        <input type="password" id="opt-ai-key" class="${inputCls}" value="${esc(savedKey)}" placeholder="Paste your API key..." autocomplete="off" />
+      </div>
+      <div id="summary-length-wrap" class="mb-3">
+        <label class="block text-sm font-bold mb-2">Summary Length</label>
+        <select id="opt-summary-length" class="${inputCls}">
+          <option value="short">Short</option>
+          <option value="medium" selected>Balanced</option>
+          <option value="detailed">Detailed</option>
+        </select>
+      </div>
+      <label class="block text-sm font-bold mb-2">OCR Language for Scanned Pages</label>
+      <select id="opt-ai-ocr-lang" class="${inputCls} mb-3">
+        <option value="eng">English</option>
+        <option value="ind">Indonesian</option>
+        <option value="eng+ind">English + Indonesian</option>
+      </select>
+      <div id="ai-consent-wrap" class="hidden p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 text-xs text-amber-900 dark:text-amber-200">
+        <label class="flex items-start gap-2"><input id="opt-ai-consent" type="checkbox" class="mt-0.5" /><span>Send extracted PDF text to the selected AI provider. The PDF itself is not uploaded; provider privacy and billing terms apply.</span></label>
+      </div>
+      <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">Scanned pages use local OCR. Local extractive mode keeps document text on this device.</p>`;
+  } else if (toolId === 'translate-pdf') {
+    const savedKey = localStorage.getItem('kitapdf_ai_key') || '';
+    const languages = [
+      'English', 'Indonesian', 'Spanish', 'French', 'German',
+      'Portuguese', 'Italian', 'Japanese', 'Chinese (Simplified)'
+    ];
+    const languageOptions = languages.map(language =>
+      `<option value="${esc(language)}">${esc(language)}</option>`
+    ).join('');
+    box.innerHTML = `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+        <div>
+          <label class="block text-sm font-bold mb-2">Source Language</label>
+          <select id="opt-translate-source" class="${inputCls}">${languageOptions}</select>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-2">Translate To</label>
+          <select id="opt-translate-target" class="${inputCls}">
+            ${languages.map(language => `<option value="${esc(language)}" ${language === 'Indonesian' ? 'selected' : ''}>${esc(language)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <label class="block text-sm font-bold mb-2">Translation Provider</label>
+      <select id="opt-ai-provider" class="${inputCls} mb-3">
+        <option value="gemini">Google Gemini API (BYOK)</option>
+        <option value="openai">OpenAI API (BYOK)</option>
+      </select>
+      <label class="block text-sm font-bold mb-1">API Key (stored locally in your browser)</label>
+      <input type="password" id="opt-ai-key" class="${inputCls} mb-3" value="${esc(savedKey)}" placeholder="Paste your API key..." autocomplete="off" />
+      <label class="block text-sm font-bold mb-2">OCR Language for Scanned Pages</label>
+      <select id="opt-translate-ocr-lang" class="${inputCls} mb-3">
+        <option value="eng">English</option>
+        <option value="ind">Indonesian</option>
+        <option value="spa">Spanish</option>
+        <option value="fra">French</option>
+        <option value="deu">German</option>
+        <option value="por">Portuguese</option>
+        <option value="ita">Italian</option>
+        <option value="jpn">Japanese</option>
+        <option value="chi_sim">Chinese (Simplified)</option>
+      </select>
+      <div class="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 text-xs text-amber-900 dark:text-amber-200">
+        <label class="flex items-start gap-2"><input id="opt-ai-consent" type="checkbox" class="mt-0.5" /><span>Send extracted PDF text to the selected AI provider. The PDF itself is not uploaded; provider privacy and billing terms apply.</span></label>
+      </div>
+      <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">Scanned pages are read with local OCR. The translated PDF keeps source page sizes and page breaks, but its pages are rasterized: original images and layout are not retained, and translated text is not selectable.</p>`;
   } else {
     box.innerHTML = `<p class="text-xs text-gray-500 dark:text-slate-400">This tool does not require additional settings.</p>`;
   }
@@ -906,16 +1241,52 @@ async function runTool() {
   const val = (id) => document.getElementById(id)?.value;
   if (val('opt-pages') !== undefined) options.pages = val('opt-pages');
   if (val('opt-split-mode') !== undefined) options.splitMode = val('opt-split-mode');
+  if (val('opt-groups') !== undefined) options.groups = val('opt-groups');
+  if (val('opt-extract-mode') !== undefined) options.extractionMode = val('opt-extract-mode');
   if (val('opt-order') !== undefined) options.order = val('opt-order');
+  if (val('opt-rotate-mode') !== undefined) options.rotateMode = val('opt-rotate-mode');
+  if (options.rotateMode === 'range') options.rotatePages = val('opt-rotate-pages');
   if (val('opt-angle') !== undefined) options.angle = val('opt-angle');
   if (val('opt-text') !== undefined) options.text = val('opt-text');
   if (val('opt-opacity') !== undefined) options.opacity = val('opt-opacity');
+  if (val('opt-watermark-position') !== undefined) options.position = val('opt-watermark-position');
+  if (val('opt-watermark-size') !== undefined) options.size = val('opt-watermark-size');
+  if (val('opt-watermark-angle') !== undefined) options.angle = val('opt-watermark-angle');
+  if (val('opt-watermark-color') !== undefined) options.color = val('opt-watermark-color');
+  if (val('opt-watermark-pages') !== undefined) options.watermarkPages = val('opt-watermark-pages');
   if (val('opt-num-format') !== undefined) options.numFormat = val('opt-num-format');
   if (val('opt-num-pos') !== undefined) options.numPos = val('opt-num-pos');
+  if (val('opt-num-start') !== undefined) options.startNumber = val('opt-num-start');
+  if (val('opt-num-margin') !== undefined) options.numMargin = val('opt-num-margin');
+  if (val('opt-num-pages') !== undefined) options.numPages = val('opt-num-pages');
   if (val('opt-margin') !== undefined) options.margin = val('opt-margin');
+  if (val('opt-image-resolution') !== undefined) options.resolution = val('opt-image-resolution');
+  if (val('opt-image-quality') !== undefined) options.quality = val('opt-image-quality');
+  if (val('opt-image-page-size') !== undefined) options.pageSize = val('opt-image-page-size');
+  if (val('opt-image-orientation') !== undefined) options.orientation = val('opt-image-orientation');
+  if (val('opt-image-margin') !== undefined) options.margin = val('opt-image-margin');
+  if (val('opt-image-fit') !== undefined) options.fit = val('opt-image-fit');
+  if (val('opt-pptx-resolution') !== undefined) options.presentationResolution = val('opt-pptx-resolution');
+  if (val('opt-txt-page-size') !== undefined) options.txtPageSize = val('opt-txt-page-size');
+  if (val('opt-txt-orientation') !== undefined) options.txtOrientation = val('opt-txt-orientation');
+  if (val('opt-txt-font-size') !== undefined) options.txtFontSize = val('opt-txt-font-size');
+  if (val('opt-txt-margin') !== undefined) options.txtMargin = val('opt-txt-margin');
+  if (val('opt-html-page-size') !== undefined) options.htmlPageSize = val('opt-html-page-size');
+  if (val('opt-html-orientation') !== undefined) options.htmlOrientation = val('opt-html-orientation');
+  if (val('opt-html-margin') !== undefined) options.htmlMargin = val('opt-html-margin');
+  if (val('opt-crop-pages') !== undefined) options.cropPages = val('opt-crop-pages');
+  if (val('opt-crop-top') !== undefined) options.topMarginMm = val('opt-crop-top');
+  if (val('opt-crop-right') !== undefined) options.rightMarginMm = val('opt-crop-right');
+  if (val('opt-crop-bottom') !== undefined) options.bottomMarginMm = val('opt-crop-bottom');
+  if (val('opt-crop-left') !== undefined) options.leftMarginMm = val('opt-crop-left');
   if (val('opt-meta-mode') !== undefined) options.metaMode = val('opt-meta-mode');
   if (val('opt-title') !== undefined) options.title = val('opt-title');
   if (val('opt-author') !== undefined) options.author = val('opt-author');
+  if (val('opt-subject') !== undefined) options.subject = val('opt-subject');
+  if (val('opt-keywords') !== undefined) options.keywords = val('opt-keywords');
+  if (val('opt-creator') !== undefined) options.creator = val('opt-creator');
+  if (val('opt-producer') !== undefined) options.producer = val('opt-producer');
+  if (val('opt-creation-date') !== undefined) options.creationDate = val('opt-creation-date');
   if (val('opt-signature') !== undefined) options.signature = val('opt-signature');
   if (val('opt-sign-target') !== undefined) options.signTarget = val('opt-sign-target');
   if (val('opt-sign-mode') !== undefined) options.signatureMode = val('opt-sign-mode');
@@ -969,9 +1340,21 @@ async function runTool() {
   if (val('opt-level') !== undefined) options.level = val('opt-level');
   if (val('opt-ocr-lang') !== undefined) options.ocrLang = val('opt-ocr-lang');
   if (val('opt-ai-provider') !== undefined) options.aiProvider = val('opt-ai-provider');
+  if (val('opt-summary-length') !== undefined) options.summaryLength = val('opt-summary-length');
+  if (val('opt-ai-ocr-lang') !== undefined) options.ocrLang = val('opt-ai-ocr-lang');
+  if (val('opt-translate-ocr-lang') !== undefined) options.ocrLang = val('opt-translate-ocr-lang');
+  if (val('opt-translate-source') !== undefined) options.sourceLanguage = val('opt-translate-source');
+  if (val('opt-translate-target') !== undefined) options.targetLanguage = val('opt-translate-target');
   if (val('opt-ai-key') !== undefined) {
     options.apiKey = val('opt-ai-key');
     if (options.apiKey) localStorage.setItem('kitapdf_ai_key', options.apiKey);
+  }
+  if (['ai-summary', 'translate-pdf'].includes(activeTool.id)) {
+    const usesHostedProvider = activeTool.id === 'translate-pdf' || options.aiProvider !== 'local';
+    if (usesHostedProvider && !document.getElementById('opt-ai-consent')?.checked) {
+      showToast('Confirm that extracted PDF text may be sent to the selected AI provider.', 'error');
+      return;
+    }
   }
 
   if (activeTool.directEditor) {

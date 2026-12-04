@@ -16,6 +16,7 @@ import pdf2word from './tools/pdf2word.js';
 import pdf2excel from './tools/pdf2excel.js';
 import pdf2txt from './tools/pdf2txt.js';
 import pdf2markdown from './tools/pdf2markdown.js';
+import pdf2pptx from './tools/pdf2pptx.js';
 import rotate from './tools/rotate.js';
 import watermark from './tools/watermark.js';
 import pagenumbers from './tools/pagenumbers.js';
@@ -26,6 +27,7 @@ import unlock from './tools/unlock.js';
 import esign from './tools/esign.js';
 import compare from './tools/compare.js';
 import aiSummary from './tools/ai-summary.js';
+import translatePdf from './tools/translate-pdf.js';
 
 // Kumpulkan menjadi satu array
 export const TOOLS = [
@@ -46,6 +48,7 @@ export const TOOLS = [
   pdf2excel, 
   pdf2txt, 
   pdf2markdown,
+  pdf2pptx,
   rotate, 
   watermark, 
   pagenumbers, 
@@ -54,8 +57,9 @@ export const TOOLS = [
   protect,
   unlock, 
   esign, 
-  compare, 
-  aiSummary
+  compare,
+  aiSummary,
+  translatePdf
 ];
 
 export const getTool = (id) => TOOLS.find(t => t.id === id);

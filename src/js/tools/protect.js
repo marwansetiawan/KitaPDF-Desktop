@@ -15,6 +15,7 @@ export default {
   icon: '🔒',
   badge: 'New',
   async run({ files, options = {} }) {
+    if (!files?.[0]?.buffer) throw new Error('Choose a PDF to protect.');
     const password = options.password;
     if (typeof password !== 'string' || password.trim().length === 0) {
       throw new Error('Enter a password to protect the PDF.');
