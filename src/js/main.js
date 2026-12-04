@@ -28,6 +28,20 @@ const esignPreview = {
   signatureFile: null,
   signatureAspectRatio: 1
 };
+const cropPreview = {
+  pdf: null,
+  loadingTask: null,
+  renderTask: null,
+  pageNumber: 1,
+  pageCount: 0,
+  generation: 0,
+  renderGeneration: 0,
+  baseViewport: null,
+  canvas: null,
+  selection: null,
+  resizeObserver: null,
+  drag: null
+};
 
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -170,6 +184,9 @@ function openTool(id) {
 
   if (activeTool.id !== 'esign') {
     clearEsignDocumentPreview().catch(error => showToast(`Unable to close the E-Sign preview: ${error.message}`, 'error'));
+  }
+  if (activeTool.id !== 'crop') {
+    clearCropDocumentPreview().catch(error => showToast(`Unable to close the Crop PDF preview: ${error.message}`, 'error'));
   }
   uploadedFiles = [];
   latestResult = null;
@@ -500,16 +517,48 @@ function renderOptions(toolId) {
       </div>`;
   } else if (toolId === 'crop') {
     box.innerHTML = `
-      <label class="block text-sm font-bold mb-2">Crop Margins (mm)</label>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
-        <div><label class="block text-xs font-semibold mb-1">Top</label><input type="number" min="0" max="500" step="1" id="opt-crop-top" class="${inputCls}" value="10" /></div>
-        <div><label class="block text-xs font-semibold mb-1">Right</label><input type="number" min="0" max="500" step="1" id="opt-crop-right" class="${inputCls}" value="10" /></div>
-        <div><label class="block text-xs font-semibold mb-1">Bottom</label><input type="number" min="0" max="500" step="1" id="opt-crop-bottom" class="${inputCls}" value="10" /></div>
-        <div><label class="block text-xs font-semibold mb-1">Left</label><input type="number" min="0" max="500" step="1" id="opt-crop-left" class="${inputCls}" value="10" /></div>
-      </div>
-      <label class="block text-sm font-bold mb-2">Pages to Crop</label>
-      <input type="text" id="opt-crop-pages" class="${inputCls}" placeholder="All pages or e.g. 1-3, 5" />
-      <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">Margins are applied inside the current visible page area.</p>`;
+      <div class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <p class="text-sm font-bold">Select the area to keep</p>
+            <p class="text-[11px] text-gray-500 dark:text-slate-400">Drag the frame to move it; drag its handles to resize. The same crop edges are used on selected pages.</p>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-2">
+            <button type="button" id="crop-preview-prev" aria-label="Previous preview page" class="px-2.5 py-1 rounded border border-gray-200 dark:border-slate-600 text-sm disabled:opacity-40">‹</button>
+            <span id="crop-preview-page-label" class="text-xs text-gray-600 dark:text-slate-300 whitespace-nowrap">No PDF loaded</span>
+            <button type="button" id="crop-preview-next" aria-label="Next preview page" class="px-2.5 py-1 rounded border border-gray-200 dark:border-slate-600 text-sm disabled:opacity-40">›</button>
+          </div>
+        </div>
+        <p id="crop-preview-status" role="status" class="py-8 text-center text-xs text-gray-500 dark:text-slate-400">Upload a PDF to preview and crop it.</p>
+        <p id="crop-preview-warning" role="status" class="hidden text-xs text-amber-700 dark:text-amber-300"></p>
+        <div id="crop-preview-stage" class="hidden relative mx-auto w-fit max-w-full overflow-hidden rounded-lg border border-gray-300 dark:border-slate-600 bg-white shadow-sm">
+          <canvas id="crop-preview-canvas" class="block h-auto max-w-full"></canvas>
+          <div id="crop-selection" tabindex="0" role="group" aria-label="Crop selection. Drag to move, or use the handles to resize." class="absolute z-10 border-2 border-dashed border-brand-red bg-white/10 cursor-move select-none" style="touch-action:none;box-shadow:0 0 0 9999px rgba(15,23,42,.38)">
+            <span data-crop-handle="n" aria-hidden="true" class="absolute left-1/2 -translate-x-1/2 -top-1.5 w-3 h-3 rounded-full border-2 border-brand-red bg-white cursor-ns-resize"></span>
+            <span data-crop-handle="ne" aria-hidden="true" class="absolute -right-1.5 -top-1.5 w-3 h-3 rounded-full border-2 border-brand-red bg-white cursor-nesw-resize"></span>
+            <span data-crop-handle="e" aria-hidden="true" class="absolute top-1/2 -translate-y-1/2 -right-1.5 w-3 h-3 rounded-full border-2 border-brand-red bg-white cursor-ew-resize"></span>
+            <span data-crop-handle="se" aria-hidden="true" class="absolute -right-1.5 -bottom-1.5 w-3 h-3 rounded-full border-2 border-brand-red bg-white cursor-nwse-resize"></span>
+            <span data-crop-handle="s" aria-hidden="true" class="absolute left-1/2 -translate-x-1/2 -bottom-1.5 w-3 h-3 rounded-full border-2 border-brand-red bg-white cursor-ns-resize"></span>
+            <span data-crop-handle="sw" aria-hidden="true" class="absolute -left-1.5 -bottom-1.5 w-3 h-3 rounded-full border-2 border-brand-red bg-white cursor-nesw-resize"></span>
+            <span data-crop-handle="w" aria-hidden="true" class="absolute top-1/2 -translate-y-1/2 -left-1.5 w-3 h-3 rounded-full border-2 border-brand-red bg-white cursor-ew-resize"></span>
+            <span data-crop-handle="nw" aria-hidden="true" class="absolute -left-1.5 -top-1.5 w-3 h-3 rounded-full border-2 border-brand-red bg-white cursor-nwse-resize"></span>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-2">Crop Margins (mm)</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div><label class="block text-xs font-semibold mb-1" for="opt-crop-top">Top</label><input type="number" min="0" max="500" step="0.1" id="opt-crop-top" class="${inputCls}" value="10" /></div>
+            <div><label class="block text-xs font-semibold mb-1" for="opt-crop-right">Right</label><input type="number" min="0" max="500" step="0.1" id="opt-crop-right" class="${inputCls}" value="10" /></div>
+            <div><label class="block text-xs font-semibold mb-1" for="opt-crop-bottom">Bottom</label><input type="number" min="0" max="500" step="0.1" id="opt-crop-bottom" class="${inputCls}" value="10" /></div>
+            <div><label class="block text-xs font-semibold mb-1" for="opt-crop-left">Left</label><input type="number" min="0" max="500" step="0.1" id="opt-crop-left" class="${inputCls}" value="10" /></div>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-2" for="opt-crop-pages">Pages to Crop</label>
+          <input type="text" id="opt-crop-pages" class="${inputCls}" placeholder="All pages or e.g. 1-3, 5" />
+          <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">Leave blank to crop every page. Preview any page to check how the crop fits before applying.</p>
+        </div>
+      </div>`;
   } else if (toolId === 'metadata') {
     box.innerHTML = `
       <label class="block text-sm font-bold mb-2">Action</label>
@@ -747,6 +796,7 @@ function renderOptions(toolId) {
     setupSignaturePad();
     setupEsignPlacement();
   }
+  if (toolId === 'crop') setupCropPlacement();
 }
 
 function setupSignaturePad() {
@@ -800,6 +850,214 @@ function setupSignaturePad() {
     delete canvas.dataset.hasSignature;
     refreshEsignSignatureOverlay();
   });
+}
+
+function setupCropPlacement() {
+  const stage = document.getElementById('crop-preview-stage');
+  const canvas = document.getElementById('crop-preview-canvas');
+  const selection = document.getElementById('crop-selection');
+  if (!stage || !canvas || !selection) return;
+
+  cropPreview.resizeObserver?.disconnect();
+  cropPreview.canvas = canvas;
+  cropPreview.selection = selection;
+  cropPreview.resizeObserver = new ResizeObserver(updateCropSelectionGeometry);
+  cropPreview.resizeObserver.observe(stage);
+
+  for (const id of ['opt-crop-top', 'opt-crop-right', 'opt-crop-bottom', 'opt-crop-left']) {
+    document.getElementById(id)?.addEventListener('input', () => {
+      const inputs = getCropMarginInputs();
+      const margins = Object.fromEntries(
+        Object.entries(inputs).map(([key, input]) => [key, Number(input?.value)])
+      );
+      if (Object.values(margins).some(value => !Number.isFinite(value) || value < 0 || value > 500)) return;
+      updateCropSelectionGeometry();
+    });
+  }
+
+  document.getElementById('crop-preview-prev')?.addEventListener('click', () => {
+    if (cropPreview.pageNumber <= 1) return;
+    cropPreview.pageNumber -= 1;
+    renderCropPagePreview().catch(showCropPreviewError);
+  });
+  document.getElementById('crop-preview-next')?.addEventListener('click', () => {
+    if (cropPreview.pageNumber >= cropPreview.pageCount) return;
+    cropPreview.pageNumber += 1;
+    renderCropPagePreview().catch(showCropPreviewError);
+  });
+
+  selection.addEventListener('pointerdown', event => {
+    if (!cropPreview.baseViewport || !canvas.clientWidth || !canvas.clientHeight) return;
+    event.preventDefault();
+    const handle = event.target.closest('[data-crop-handle]')?.dataset.cropHandle || '';
+    cropPreview.drag = {
+      pointerId: event.pointerId,
+      handle,
+      startX: event.clientX,
+      startY: event.clientY,
+      rect: getCropSelectionRect()
+    };
+    selection.setPointerCapture(event.pointerId);
+  });
+  selection.addEventListener('pointermove', event => {
+    if (cropPreview.drag?.pointerId !== event.pointerId) return;
+    updateCropSelectionFromDrag(event.clientX, event.clientY);
+  });
+  const stopCropDrag = event => {
+    if (cropPreview.drag?.pointerId === event.pointerId) cropPreview.drag = null;
+  };
+  selection.addEventListener('pointerup', stopCropDrag);
+  selection.addEventListener('pointercancel', stopCropDrag);
+  selection.addEventListener('lostpointercapture', stopCropDrag);
+  selection.addEventListener('keydown', event => {
+    const direction = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1]
+    }[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    const rect = getCropSelectionRect();
+    const step = event.shiftKey ? 10 : 2;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (event.shiftKey) {
+      rect.width = Math.max(20, Math.min(width - rect.x, rect.width + direction[0] * step));
+      rect.height = Math.max(20, Math.min(height - rect.y, rect.height + direction[1] * step));
+    } else {
+      rect.x = Math.max(0, Math.min(width - rect.width, rect.x + direction[0] * step));
+      rect.y = Math.max(0, Math.min(height - rect.height, rect.y + direction[1] * step));
+    }
+    setCropMarginsFromRect(rect);
+  });
+
+  updateCropPreviewNavigation();
+  refreshCropDocumentPreview().catch(showCropPreviewError);
+}
+
+function getCropMarginInputs() {
+  return {
+    top: document.getElementById('opt-crop-top'),
+    right: document.getElementById('opt-crop-right'),
+    bottom: document.getElementById('opt-crop-bottom'),
+    left: document.getElementById('opt-crop-left')
+  };
+}
+
+function getCropSelectionRect() {
+  const selection = cropPreview.selection;
+  return {
+    x: Number.parseFloat(selection?.style.left) || 0,
+    y: Number.parseFloat(selection?.style.top) || 0,
+    width: Number.parseFloat(selection?.style.width) || 0,
+    height: Number.parseFloat(selection?.style.height) || 0
+  };
+}
+
+function updateCropSelectionGeometry() {
+  const { baseViewport, canvas, selection } = cropPreview;
+  const warning = document.getElementById('crop-preview-warning');
+  if (!baseViewport || !canvas || !selection || !canvas.clientWidth || !canvas.clientHeight) return;
+
+  const inputs = getCropMarginInputs();
+  const margins = Object.fromEntries(
+    Object.entries(inputs).map(([side, input]) => [side, Number(input?.value)])
+  );
+  const pointsPerMillimeter = 72 / 25.4;
+  const scaleX = canvas.clientWidth / baseViewport.width;
+  const scaleY = canvas.clientHeight / baseViewport.height;
+  const left = margins.left * pointsPerMillimeter * scaleX;
+  const right = margins.right * pointsPerMillimeter * scaleX;
+  const top = margins.top * pointsPerMillimeter * scaleY;
+  const bottom = margins.bottom * pointsPerMillimeter * scaleY;
+  if (
+    Object.values(margins).some(value => !Number.isFinite(value) || value < 0) ||
+    left + right >= canvas.clientWidth ||
+    top + bottom >= canvas.clientHeight
+  ) {
+    selection.classList.add('hidden');
+    if (warning) {
+      warning.textContent = 'These margins leave no crop area on the previewed page.';
+      warning.classList.remove('hidden');
+    }
+    return;
+  }
+
+  if (warning) warning.classList.add('hidden');
+  selection.classList.remove('hidden');
+  selection.style.left = `${left}px`;
+  selection.style.top = `${top}px`;
+  selection.style.width = `${canvas.clientWidth - left - right}px`;
+  selection.style.height = `${canvas.clientHeight - top - bottom}px`;
+}
+
+function setCropMarginsFromRect(rect) {
+  const { baseViewport, canvas } = cropPreview;
+  if (!baseViewport || !canvas?.clientWidth || !canvas.clientHeight) return;
+  const pointsPerMillimeter = 72 / 25.4;
+  const widthMm = baseViewport.width / pointsPerMillimeter;
+  const heightMm = baseViewport.height / pointsPerMillimeter;
+  const margins = {
+    top: rect.y / canvas.clientHeight * heightMm,
+    right: (canvas.clientWidth - rect.x - rect.width) / canvas.clientWidth * widthMm,
+    bottom: (canvas.clientHeight - rect.y - rect.height) / canvas.clientHeight * heightMm,
+    left: rect.x / canvas.clientWidth * widthMm
+  };
+  const roundedMargins = Object.fromEntries(
+    Object.entries(margins).map(([side, value]) => [side, Number(value.toFixed(1))])
+  );
+  for (const [side, input] of Object.entries(getCropMarginInputs())) {
+    if (input) input.value = String(roundedMargins[side]);
+  }
+  updateCropSelectionGeometry();
+}
+
+function updateCropSelectionFromDrag(clientX, clientY) {
+  const drag = cropPreview.drag;
+  const { canvas } = cropPreview;
+  if (!drag || !canvas) return;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const minSize = Math.min(20, width / 4, height / 4);
+  const dx = clientX - drag.startX;
+  const dy = clientY - drag.startY;
+  const rect = { ...drag.rect };
+  const handle = drag.handle;
+
+  if (!handle) {
+    rect.x = Math.max(0, Math.min(width - rect.width, drag.rect.x + dx));
+    rect.y = Math.max(0, Math.min(height - rect.height, drag.rect.y + dy));
+  } else {
+    const right = drag.rect.x + drag.rect.width;
+    const bottom = drag.rect.y + drag.rect.height;
+    if (handle.includes('w')) {
+      rect.x = Math.max(0, Math.min(right - minSize, drag.rect.x + dx));
+      rect.width = right - rect.x;
+    }
+    if (handle.includes('e')) {
+      rect.width = Math.max(minSize, Math.min(width - drag.rect.x, drag.rect.width + dx));
+    }
+    if (handle.includes('n')) {
+      rect.y = Math.max(0, Math.min(bottom - minSize, drag.rect.y + dy));
+      rect.height = bottom - rect.y;
+    }
+    if (handle.includes('s')) {
+      rect.height = Math.max(minSize, Math.min(height - drag.rect.y, drag.rect.height + dy));
+    }
+  }
+  setCropMarginsFromRect(rect);
+}
+
+function updateCropPreviewNavigation() {
+  const label = document.getElementById('crop-preview-page-label');
+  const previous = document.getElementById('crop-preview-prev');
+  const next = document.getElementById('crop-preview-next');
+  if (label) label.textContent = cropPreview.pageCount
+    ? `Page ${cropPreview.pageNumber} of ${cropPreview.pageCount}`
+    : 'No PDF loaded';
+  if (previous) previous.disabled = cropPreview.pageNumber <= 1;
+  if (next) next.disabled = cropPreview.pageNumber >= cropPreview.pageCount;
 }
 
 function setupEsignPlacement() {
@@ -1024,6 +1282,143 @@ async function clearEsignDocumentPreview() {
   esignPreview.signatureFile = null;
 }
 
+async function releaseCropPreviewResources() {
+  const renderTask = cropPreview.renderTask;
+  cropPreview.renderTask = null;
+  if (renderTask) {
+    renderTask.cancel();
+    try {
+      await renderTask.promise;
+    } catch (error) {
+      if (error?.name !== 'RenderingCancelledException') throw error;
+    }
+  }
+
+  const loadingTask = cropPreview.loadingTask;
+  const pdf = cropPreview.pdf;
+  cropPreview.loadingTask = null;
+  cropPreview.pdf = null;
+  cropPreview.baseViewport = null;
+  if (loadingTask) await loadingTask.destroy();
+  if (pdf) await pdf.destroy();
+}
+
+async function clearCropDocumentPreview() {
+  cropPreview.generation += 1;
+  cropPreview.renderGeneration += 1;
+  await releaseCropPreviewResources();
+  cropPreview.pageNumber = 1;
+  cropPreview.pageCount = 0;
+  cropPreview.drag = null;
+  cropPreview.resizeObserver?.disconnect();
+  cropPreview.resizeObserver = null;
+}
+
+async function refreshCropDocumentPreview() {
+  const generation = ++cropPreview.generation;
+  cropPreview.renderGeneration += 1;
+  await releaseCropPreviewResources();
+  if (generation !== cropPreview.generation || activeTool?.id !== 'crop') return;
+  cropPreview.pageNumber = 1;
+  cropPreview.pageCount = 0;
+  updateCropPreviewNavigation();
+
+  const status = document.getElementById('crop-preview-status');
+  const stage = document.getElementById('crop-preview-stage');
+  if (!status || !stage) return;
+  const file = uploadedFiles[0];
+  if (!file) {
+    stage.classList.add('hidden');
+    status.classList.remove('hidden');
+    status.textContent = 'Upload a PDF to preview and crop it.';
+    updateCropPreviewNavigation();
+    return;
+  }
+
+  stage.classList.add('hidden');
+  status.classList.remove('hidden');
+  status.textContent = 'Loading PDF preview...';
+  const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(file.buffer.slice(0)) });
+  cropPreview.loadingTask = loadingTask;
+  let pdf;
+  try {
+    pdf = await loadingTask.promise;
+  } catch (error) {
+    if (generation !== cropPreview.generation) return;
+    cropPreview.loadingTask = null;
+    throw error;
+  }
+  if (generation !== cropPreview.generation) {
+    await pdf.destroy();
+    return;
+  }
+
+  cropPreview.loadingTask = null;
+  cropPreview.pdf = pdf;
+  cropPreview.pageNumber = 1;
+  cropPreview.pageCount = pdf.numPages;
+  updateCropPreviewNavigation();
+  await renderCropPagePreview(generation);
+}
+
+async function renderCropPagePreview(documentGeneration = cropPreview.generation) {
+  const { pdf, canvas } = cropPreview;
+  const status = document.getElementById('crop-preview-status');
+  const stage = document.getElementById('crop-preview-stage');
+  if (!pdf || !canvas || !stage) return;
+
+  const renderGeneration = ++cropPreview.renderGeneration;
+  if (cropPreview.renderTask) {
+    const previousTask = cropPreview.renderTask;
+    cropPreview.renderTask = null;
+    previousTask.cancel();
+    try {
+      await previousTask.promise;
+    } catch (error) {
+      if (error?.name !== 'RenderingCancelledException') throw error;
+    }
+  }
+  if (documentGeneration !== cropPreview.generation || renderGeneration !== cropPreview.renderGeneration) return;
+  const page = await pdf.getPage(cropPreview.pageNumber);
+  if (documentGeneration !== cropPreview.generation || renderGeneration !== cropPreview.renderGeneration) return;
+
+  const baseViewport = page.getViewport({ scale: 1 });
+  const scale = Math.min(1.5, 620 / baseViewport.width, 780 / baseViewport.height);
+  const viewport = page.getViewport({ scale });
+  canvas.width = Math.ceil(viewport.width);
+  canvas.height = Math.ceil(viewport.height);
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('PDF preview canvas is unavailable.');
+
+  const renderTask = page.render({ canvasContext: context, viewport });
+  cropPreview.renderTask = renderTask;
+  try {
+    await renderTask.promise;
+  } catch (error) {
+    if (error?.name === 'RenderingCancelledException') return;
+    throw error;
+  } finally {
+    if (cropPreview.renderTask === renderTask) cropPreview.renderTask = null;
+  }
+  if (documentGeneration !== cropPreview.generation || renderGeneration !== cropPreview.renderGeneration) return;
+
+  cropPreview.baseViewport = baseViewport;
+  stage.classList.remove('hidden');
+  status?.classList.add('hidden');
+  cropPreview.resizeObserver?.observe(stage);
+  updateCropSelectionGeometry();
+  updateCropPreviewNavigation();
+}
+
+function showCropPreviewError(error) {
+  showToast(`Unable to preview the PDF: ${error.message}`, 'error');
+  const status = document.getElementById('crop-preview-status');
+  if (status) {
+    status.textContent = 'Could not load this PDF preview. You can still enter crop margins manually.';
+    status.classList.remove('hidden');
+  }
+}
+
 async function refreshEsignDocumentPreview() {
   const generation = ++esignPreview.generation;
   esignPreview.renderGeneration += 1;
@@ -1144,6 +1539,9 @@ function goHome(cat) {
   if (activeTool?.id === 'esign') {
     clearEsignDocumentPreview().catch(error => showToast(`Unable to close the E-Sign preview: ${error.message}`, 'error'));
   }
+  if (activeTool?.id === 'crop') {
+    clearCropDocumentPreview().catch(error => showToast(`Unable to close the Crop PDF preview: ${error.message}`, 'error'));
+  }
   document.getElementById('workspace-view').classList.add('hidden');
   document.getElementById('home-view').classList.remove('hidden');
   if (cat === 'all') {
@@ -1224,6 +1622,7 @@ async function handleFiles(fileList) {
   document.getElementById('result-section').classList.add('hidden');
   renderFileList();
   if (activeTool.id === 'esign') refreshEsignDocumentPreview().catch(showEsignPreviewError);
+  if (activeTool.id === 'crop') refreshCropDocumentPreview().catch(showCropPreviewError);
 }
 
 function renderFileList() {
@@ -1254,6 +1653,7 @@ function moveFile(index, dir) {
 function removeFile(index) {
   uploadedFiles.splice(index, 1);
   if (activeTool?.id === 'esign') refreshEsignDocumentPreview().catch(showEsignPreviewError);
+  if (activeTool?.id === 'crop') refreshCropDocumentPreview().catch(showCropPreviewError);
   if (uploadedFiles.length === 0) {
     document.getElementById('ws-file-section').classList.add('hidden');
     document.getElementById('ws-options').classList.add('hidden');
@@ -1265,6 +1665,7 @@ function removeFile(index) {
 function clearWorkspaceFiles() {
   uploadedFiles = [];
   if (activeTool?.id === 'esign') refreshEsignDocumentPreview().catch(showEsignPreviewError);
+  if (activeTool?.id === 'crop') refreshCropDocumentPreview().catch(showCropPreviewError);
   document.getElementById('ws-file-section').classList.add('hidden');
   document.getElementById('ws-options').classList.add('hidden');
   document.getElementById('result-section').classList.add('hidden');

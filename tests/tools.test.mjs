@@ -579,6 +579,40 @@ test('crop margins are converted from millimeters to PDF points', async () => {
   assert.ok(Math.abs(selectedBox.height - 228) < 0.01);
 });
 
+test('crop margins follow the visible orientation of rotated pages', async () => {
+  const source = await PDFDocument.create();
+  source.addPage([200, 300]).setRotation(globalThis.PDFLib.degrees(90));
+  source.addPage([200, 300]).setRotation(globalThis.PDFLib.degrees(180));
+  source.addPage([200, 300]).setRotation(globalThis.PDFLib.degrees(270));
+  const result = await getTool('crop').run({
+    files: [{ buffer: await source.save() }],
+    options: {
+      topMarginMm: 10,
+      rightMarginMm: 20,
+      bottomMarginMm: 30,
+      leftMarginMm: 40
+    }
+  });
+  const cropped = await PDFDocument.load(result.bytes);
+  const page90 = cropped.getPage(0).getCropBox();
+  const page180 = cropped.getPage(1).getCropBox();
+  const page270 = cropped.getPage(2).getCropBox();
+  const pointsPerMm = 72 / 25.4;
+
+  assert.ok(Math.abs(page90.x - 10 * pointsPerMm) < 0.01);
+  assert.ok(Math.abs(page90.y - 40 * pointsPerMm) < 0.01);
+  assert.ok(Math.abs(page90.width - (200 - 10 * pointsPerMm - 30 * pointsPerMm)) < 0.01);
+  assert.ok(Math.abs(page90.height - (300 - 20 * pointsPerMm - 40 * pointsPerMm)) < 0.01);
+  assert.ok(Math.abs(page180.x - 20 * pointsPerMm) < 0.01);
+  assert.ok(Math.abs(page180.y - 10 * pointsPerMm) < 0.01);
+  assert.ok(Math.abs(page180.width - (200 - 20 * pointsPerMm - 40 * pointsPerMm)) < 0.01);
+  assert.ok(Math.abs(page180.height - (300 - 30 * pointsPerMm - 10 * pointsPerMm)) < 0.01);
+  assert.ok(Math.abs(page270.x - 30 * pointsPerMm) < 0.01);
+  assert.ok(Math.abs(page270.y - 20 * pointsPerMm) < 0.01);
+  assert.ok(Math.abs(page270.width - (200 - 30 * pointsPerMm - 10 * pointsPerMm)) < 0.01);
+  assert.ok(Math.abs(page270.height - (300 - 40 * pointsPerMm - 20 * pointsPerMm)) < 0.01);
+});
+
 test('Rotate PDF applies angles only to the selected pages', async () => {
   const source = await PDFDocument.create();
   source.addPage([200, 200]).setRotation(globalThis.PDFLib.degrees(270));
