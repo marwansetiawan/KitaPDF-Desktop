@@ -48,8 +48,8 @@ secrets. Do not put them in source, commit them, or send them in chat.
 
 3. Add these four GitHub Actions secrets:
 
-   - `GITHUB_OAUTH_CLIENT_ID`
-   - `GITHUB_OAUTH_CLIENT_SECRET`
+   - `ANALYTICS_GITHUB_OAUTH_CLIENT_ID`
+   - `ANALYTICS_GITHUB_OAUTH_CLIENT_SECRET`
    - `DASHBOARD_ADMIN_EMAIL` — the administrator's verified GitHub email.
    - `DASHBOARD_SESSION_SECRET` — at least 32 random characters. Generate one
      locally, for example with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
