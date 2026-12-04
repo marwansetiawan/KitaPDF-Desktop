@@ -1,5 +1,6 @@
 import { TOOLS, getTool, CATEGORIES } from './tools.js';
 import { syncRemoteSponsor, applySponsors } from './sponsor.js';
+import { commerce } from './commerce.js';
 import {
   getAnalyticsConsent,
   isAnalyticsConfigured,
@@ -82,6 +83,7 @@ function initApp() {
   renderTools();
   document.getElementById('search-input')?.addEventListener('input', renderTools);
   setupDropzone();
+  setupCommerceTestUi();
 
   // Cegah Electron menavigasi halaman jika file di-drop di luar dropzone
   window.addEventListener('dragover', (e) => e.preventDefault());
@@ -89,6 +91,56 @@ function initApp() {
 
   syncRemoteSponsor().then(() => applySponsors());
   trackEvent('app_launched');
+}
+
+function setupCommerceTestUi() {
+  if (!commerce.isTestMode()) return;
+  const openButton = document.getElementById('commerce-open');
+  const modal = document.getElementById('commerce-modal');
+  const region = document.getElementById('commerce-region');
+  const status = document.getElementById('commerce-test-status');
+  const providerLabel = document.getElementById('commerce-provider-label');
+  if (!openButton || !modal || !region || !status || !providerLabel) return;
+
+  openButton.classList.remove('hidden');
+  const updateStatus = () => {
+    status.textContent = commerce.isNoAdsActive()
+      ? 'TEST: No Ads aktif. Tidak ada pembayaran sungguhan.'
+      : 'TEST: No Ads belum aktif.';
+  };
+  const updateProvider = () => {
+    providerLabel.textContent = region.value === 'ID'
+      ? 'Indonesia · Midtrans Sandbox'
+      : 'International · Lemon Squeezy';
+  };
+  const closeModal = () => modal.classList.add('hidden');
+
+  openButton.addEventListener('click', () => {
+    updateStatus();
+    updateProvider();
+    modal.classList.remove('hidden');
+  });
+  document.getElementById('commerce-close')?.addEventListener('click', closeModal);
+  modal.addEventListener('click', event => {
+    if (event.target === modal) closeModal();
+  });
+  region.addEventListener('change', updateProvider);
+  document.getElementById('commerce-test-purchase')?.addEventListener('click', () => {
+    const provider = region.value === 'ID' ? 'midtrans' : 'lemon-squeezy';
+    commerce.activateTestPurchase(provider);
+    applySponsors();
+    updateStatus();
+    showToast(`Simulasi ${providerLabel.textContent}: No Ads aktif untuk tes lokal.`, 'success');
+  });
+  document.getElementById('commerce-test-donation')?.addEventListener('click', () => {
+    showToast('Simulasi donasi saja—tidak ada pembayaran yang diproses.', 'info');
+  });
+  document.getElementById('commerce-test-reset')?.addEventListener('click', () => {
+    commerce.clearTestPurchase();
+    applySponsors();
+    updateStatus();
+    showToast('Status No Ads simulasi sudah direset.', 'info');
+  });
 }
 
 function initAnalyticsConsent() {

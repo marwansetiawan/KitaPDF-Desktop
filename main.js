@@ -46,7 +46,8 @@ function createWindow() {
 
   if (!app.isPackaged) win.webContents.openDevTools();
 
-  win.loadFile(path.join(__dirname, 'src', 'index.html'));
+  const loadOptions = app.isPackaged ? {} : { query: { commerceTest: '1' } };
+  win.loadFile(path.join(__dirname, 'src', 'index.html'), loadOptions);
 }
 
 Menu.setApplicationMenu(null);

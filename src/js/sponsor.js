@@ -1,3 +1,5 @@
+import { commerce } from './commerce.js';
+
 export const SPONSOR_SLOTS = ['top', 'infeed', 'sidebar', 'result'];
 let runtimeConfig = null;
 
@@ -44,7 +46,7 @@ export async function syncRemoteSponsor() {
 }
 
 export function applySponsors() {
-  if (!runtimeConfig || runtimeConfig.active === false) {
+  if (commerce.isNoAdsActive() || !runtimeConfig || runtimeConfig.active === false) {
     SPONSOR_SLOTS.forEach(id => document.getElementById(`sponsor-wrapper-${id}`)?.classList.add('hidden'));
     return;
   }

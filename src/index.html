@@ -50,6 +50,7 @@
       </nav>
 
       <div class="flex items-center gap-2">
+        <button id="commerce-open" type="button" class="hidden px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 text-xs font-bold">Pro &amp; Support · TEST</button>
         <div class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
           🔒 100% Local Processing
         </div>
@@ -297,6 +298,40 @@
   </section>
 
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <div id="commerce-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <section role="dialog" aria-modal="true" aria-labelledby="commerce-title" class="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5">
+      <header class="flex items-center justify-between border-b border-gray-200 dark:border-slate-800 pb-3.5">
+        <div>
+          <h2 id="commerce-title" class="text-lg font-extrabold text-gray-900 dark:text-white">KitaPDF Pro &amp; Support</h2>
+          <p class="text-xs text-gray-500 dark:text-slate-400">Mode simulasi lokal—tidak ada uang yang ditagihkan.</p>
+        </div>
+        <button id="commerce-close" type="button" aria-label="Close" class="text-2xl text-gray-400 hover:text-gray-700 dark:hover:text-white">&times;</button>
+      </header>
+      <div class="p-3 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-xs text-amber-900 dark:text-amber-200">
+        <p id="commerce-test-status" role="status" aria-live="polite">TEST: No Ads belum aktif.</p>
+        <p id="commerce-provider-label" class="mt-1 font-semibold">Indonesia · Midtrans Sandbox</p>
+      </div>
+      <label class="block text-sm font-bold" for="commerce-region">Wilayah pembayaran
+        <select id="commerce-region" class="mt-2 w-full p-2.5 rounded-lg border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-white text-sm">
+          <option value="ID">Indonesia · IDR</option>
+          <option value="global">International · foreign currency</option>
+        </select>
+      </label>
+      <div class="space-y-2">
+        <h3 class="text-sm font-bold">No Ads · bayar sekali</h3>
+        <p class="text-xs text-gray-500 dark:text-slate-400">Pembelian sungguhan belum tersedia. Tombol ini hanya menguji status sponsor di build development.</p>
+        <button id="commerce-test-purchase" type="button" class="w-full px-4 py-2.5 rounded-xl bg-brand-red text-white text-sm font-bold">Simulasikan pembelian No Ads</button>
+        <button id="commerce-test-reset" type="button" class="w-full px-4 py-2 rounded-xl border border-gray-200 dark:border-slate-700 text-xs font-semibold">Reset simulasi No Ads</button>
+      </div>
+      <div class="space-y-2 border-t border-gray-200 dark:border-slate-800 pt-4">
+        <h3 class="text-sm font-bold">Donasi sukarela</h3>
+        <p class="text-xs text-gray-500 dark:text-slate-400">Donasi tidak membuka lisensi No Ads.</p>
+        <button id="commerce-test-donation" type="button" class="w-full px-4 py-2 rounded-xl border border-gray-200 dark:border-slate-700 text-xs font-semibold">Simulasikan donasi · tanpa charge</button>
+      </div>
+    </section>
+  </div>
+
   <script type="module" src="js/main.js"></script>
 </body>
 </html>
