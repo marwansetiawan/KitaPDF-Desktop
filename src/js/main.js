@@ -2,6 +2,7 @@ import { TOOLS, getTool, CATEGORIES } from './tools.js';
 import { syncRemoteSponsor, applySponsors } from './sponsor.js';
 import { commerce } from './commerce.js';
 import { tierUI } from './tier-ui.js';
+import { toolRunner } from './tool-runner.js';
 import {
   getAnalyticsConsent,
   isAnalyticsConfigured,
@@ -1874,12 +1875,14 @@ async function runTool() {
   trackEvent('tool_used', activeTool.id);
 
   try {
-    const result = await activeTool.run({
+    // Use toolRunner for tier checking, queue management, and feature gating
+    const toolRunResult = await toolRunner.runTool(activeTool.id, {
       files: uploadedFiles.map(f => ({ ...f, buffer: f.buffer.slice(0) })),
       options,
       onProgress: (pct) => updateProgress(pct)
     });
 
+    const result = toolRunResult.result;
     latestResult = result;
     updateProgress(100);
 
@@ -1902,7 +1905,12 @@ async function runTool() {
       downloadResult();
     }
   } catch (err) {
-    showToast('Failed: ' + err.message, 'error');
+    // Check if it's a tier access error
+    if (err.code === 'TIER_REQUIRED') {
+      showToast(`Pro feature: Upgrade to ${err.requiredTier} tier to access this tool.`, 'error');
+    } else {
+      showToast('Failed: ' + err.message, 'error');
+    }
     trackEvent('tool_error', activeTool.id);
   } finally {
     btn.disabled = false;
@@ -1940,6 +1948,9 @@ function toggleDarkMode() {
 
 initApp();
 tierUI.init();
+
+// Set up tool runner with tier UI for upgrade prompts
+toolRunner.setTierUI(tierUI);
 
 window.filterCategory = filterCategory;
 window.openTool = openTool;
