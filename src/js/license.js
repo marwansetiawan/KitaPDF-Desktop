@@ -369,17 +369,19 @@ export class LicenseBackend {
   }
 }
 
+// Create persistent mock storage for Node.js environments
+const globalMockStorage = new Map();
+
 export const license = new LicenseBackend({
   storage: () => {
     if (typeof localStorage !== 'undefined') {
       return localStorage;
     }
-    // In Node.js or non-browser environments, return a mock storage
-    const mockStorage = new Map();
+    // In Node.js or non-browser environments, return a persistent mock storage
     return {
-      getItem: key => mockStorage.get(key) || null,
-      setItem: (key, value) => mockStorage.set(key, value),
-      removeItem: key => mockStorage.delete(key)
+      getItem: key => globalMockStorage.get(key) || null,
+      setItem: (key, value) => globalMockStorage.set(key, value),
+      removeItem: key => globalMockStorage.delete(key)
     };
   }
 });
