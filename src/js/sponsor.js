@@ -1,4 +1,5 @@
 import { commerce } from './commerce.js';
+import { license } from './license.js';
 
 export const SPONSOR_SLOTS = ['top', 'infeed', 'sidebar', 'result'];
 let runtimeConfig = null;
@@ -46,7 +47,14 @@ export async function syncRemoteSponsor() {
 }
 
 export function applySponsors() {
+  // Check both test mode and actual tier
   if (commerce.isNoAdsActive() || !runtimeConfig || runtimeConfig.active === false) {
+    SPONSOR_SLOTS.forEach(id => document.getElementById(`sponsor-wrapper-${id}`)?.classList.add('hidden'));
+    return;
+  }
+
+  // Additional check: if user is Pro or higher, hide ads even if isNoAdsActive wasn't set
+  if (license.isProOrHigher()) {
     SPONSOR_SLOTS.forEach(id => document.getElementById(`sponsor-wrapper-${id}`)?.classList.add('hidden'));
     return;
   }

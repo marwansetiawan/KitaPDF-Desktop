@@ -370,7 +370,18 @@ export class LicenseBackend {
 }
 
 export const license = new LicenseBackend({
-  storage: () => typeof localStorage !== 'undefined' ? localStorage : {}
+  storage: () => {
+    if (typeof localStorage !== 'undefined') {
+      return localStorage;
+    }
+    // In Node.js or non-browser environments, return a mock storage
+    const mockStorage = new Map();
+    return {
+      getItem: key => mockStorage.get(key) || null,
+      setItem: (key, value) => mockStorage.set(key, value),
+      removeItem: key => mockStorage.delete(key)
+    };
+  }
 });
 
 export { TIER_LEVELS, TIER_FEATURES };
