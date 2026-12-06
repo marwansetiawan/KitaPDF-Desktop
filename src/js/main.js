@@ -74,15 +74,21 @@ function initTheme() {
 }
 
 function initApp() {
+  console.log('[initApp] Starting initialization...');
   initTheme();
   initAnalyticsConsent();
+  
+  console.log('[initApp] TOOLS array has', TOOLS.length, 'tools');
+  
   ['total-tools-nav', 'total-tools-hero', 'total-tools-about'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.textContent = TOOLS.length;
   });
 
+  console.log('[initApp] Rendering categories and tools...');
   renderCategories();
   renderTools();
+  
   document.getElementById('search-input')?.addEventListener('input', renderTools);
   setupDropzone();
   setupCommerceTestUi();
@@ -91,8 +97,10 @@ function initApp() {
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => e.preventDefault());
 
+  console.log('[initApp] Syncing remote sponsors...');
   syncRemoteSponsor().then(() => applySponsors());
   trackEvent('app_launched');
+  console.log('[initApp] Initialization complete');
 }
 
 function setupCommerceTestUi() {
@@ -197,8 +205,12 @@ function filterCategory(cat) {
 }
 
 function renderTools() {
+  console.log('[renderTools] Starting render...');
   const grid = document.getElementById('tools-grid');
-  if (!grid) return;
+  if (!grid) {
+    console.warn('[renderTools] Grid element #tools-grid not found!');
+    return;
+  }
 
   const searchInput = document.getElementById('search-input');
   const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
@@ -208,7 +220,10 @@ function renderTools() {
     (t.title.toLowerCase().includes(query) || t.desc.toLowerCase().includes(query))
   );
 
+  console.log('[renderTools] Filtered tools:', filtered.length, 'from', TOOLS.length);
+
   if (filtered.length === 0) {
+    console.log('[renderTools] No tools found, showing empty message');
     grid.innerHTML = `<p class="col-span-full text-center text-gray-500 py-10">No tools found.</p>`;
     return;
   }
@@ -229,6 +244,7 @@ function renderTools() {
   }
 
   grid.innerHTML = cards.join('');
+  console.log('[renderTools] Rendered', cards.length, 'cards to grid');
   applySponsors();
 }
 

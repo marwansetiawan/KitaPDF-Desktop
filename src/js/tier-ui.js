@@ -12,42 +12,53 @@ const UPGRADE_PROMPT_COOLDOWN = 24 * 60 * 60 * 1000; // 24 hours
 export class TierUI {
   constructor() {
     this.currentTier = null;
-    this.updateTierDisplay();
+    // Don't call updateTierDisplay() here - wait for init()
   }
 
   /**
    * Update the tier display in the top-right corner
    */
   updateTierDisplay() {
-    const tier = commerce.getCurrentTier();
-    this.currentTier = tier;
-    
-    const tierButton = document.getElementById('commerce-open');
-    if (!tierButton) return;
+    try {
+      const tier = commerce.getCurrentTier();
+      this.currentTier = tier;
+      console.log('[TierUI] updateTierDisplay: Current tier =', tier);
+      
+      const tierButton = document.getElementById('commerce-open');
+      if (!tierButton) {
+        console.warn('[TierUI] updateTierDisplay: Button #commerce-open not found');
+        return;
+      }
 
-    // Always show the button
-    tierButton.classList.remove('hidden');
+      console.log('[TierUI] updateTierDisplay: Button found, updating styles');
+      // Always show the button
+      tierButton.classList.remove('hidden');
 
-    // Update text based on tier
-    const tierLabels = {
-      'free': 'Free Plan · Upgrade',
-      'pro_monthly': '✓ Pro Monthly',
-      'pro_yearly': '✓ Pro Yearly',
-      'lifetime': '✓ Lifetime'
-    };
+      // Update text based on tier
+      const tierLabels = {
+        'free': 'Free Plan · Upgrade',
+        'pro_monthly': '✓ Pro Monthly',
+        'pro_yearly': '✓ Pro Yearly',
+        'lifetime': '✓ Lifetime'
+      };
 
-    const tierColors = {
-      'free': 'border-amber-300 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200',
-      'pro_monthly': 'border-blue-300 bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200',
-      'pro_yearly': 'border-blue-300 bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200',
-      'lifetime': 'border-purple-300 bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200'
-    };
+      const tierColors = {
+        'free': 'border-amber-300 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200',
+        'pro_monthly': 'border-blue-300 bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200',
+        'pro_yearly': 'border-blue-300 bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200',
+        'lifetime': 'border-purple-300 bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200'
+      };
 
-    tierButton.textContent = tierLabels[tier] || tierLabels['free'];
-    tierButton.className = `px-3 py-2 rounded-xl text-xs font-bold ${tierColors[tier] || tierColors['free']}`;
+      tierButton.textContent = tierLabels[tier] || tierLabels['free'];
+      tierButton.className = `px-3 py-2 rounded-xl text-xs font-bold ${tierColors[tier] || tierColors['free']}`;
+      console.log('[TierUI] updateTierDisplay: Button updated with text:', tierButton.textContent);
 
-    // Add click handler
-    tierButton.onclick = () => this.openTierModal();
+      // Add click handler
+      tierButton.onclick = () => this.openTierModal();
+    } catch (err) {
+      console.error('[TierUI] updateTierDisplay error:', err);
+    }
+  }
   }
 
   /**
@@ -375,10 +386,15 @@ export class TierUI {
    * Initialize tier UI
    */
   init() {
+    console.log('[TierUI] Initializing...');
+    
     // Set up event listeners
     const tierButton = document.getElementById('commerce-open');
     if (tierButton) {
+      console.log('[TierUI] Found tier button, setting up click handler');
       tierButton.onclick = () => this.openTierModal();
+    } else {
+      console.warn('[TierUI] Tier button #commerce-open not found in DOM');
     }
 
     const closeButton = document.getElementById('commerce-close');
@@ -390,7 +406,9 @@ export class TierUI {
     window.tierUI = this;
 
     // Initial display update
+    console.log('[TierUI] Calling updateTierDisplay...');
     this.updateTierDisplay();
+    console.log('[TierUI] Initialization complete');
   }
 }
 
