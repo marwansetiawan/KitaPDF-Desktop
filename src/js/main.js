@@ -1,6 +1,7 @@
 import { TOOLS, getTool, CATEGORIES } from './tools.js';
 import { syncRemoteSponsor, applySponsors } from './sponsor.js';
 import { commerce } from './commerce.js';
+import { tierUI } from './tier-ui.js';
 import {
   getAnalyticsConsent,
   isAnalyticsConfigured,
@@ -1938,6 +1939,7 @@ function toggleDarkMode() {
 }
 
 initApp();
+tierUI.init();
 
 window.filterCategory = filterCategory;
 window.openTool = openTool;
