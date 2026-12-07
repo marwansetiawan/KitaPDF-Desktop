@@ -6,8 +6,10 @@
   "author": "Marwan Setiawan",
   "scripts": {
     "build:css": "tailwindcss -c tailwind.config.js -i src/input.css -o src/styles.css --minify",
+    "build:web": "npm run build:css && node scripts/build-web.cjs",
     "start": "npm run build:css && electron .",
     "test": "node --test tests/tools.test.mjs tests/analytics.test.mjs tests/commerce.test.mjs",
+    "test:web": "node --test tests/web-build.test.cjs",
     "build:win": "npm run build:css && electron-builder --win portable --publish never",
     "build:mac": "npm run build:css && electron-builder --mac dmg zip --publish never"
   },
