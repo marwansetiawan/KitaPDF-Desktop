@@ -1,8 +1,6 @@
 import { TOOLS, getTool, CATEGORIES } from './tools.js';
 import { syncRemoteSponsor, applySponsors } from './sponsor.js';
 import { commerce } from './commerce.js';
-import { tierUI } from './tier-ui.js';
-import { toolRunner } from './tool-runner.js';
 import {
   getAnalyticsConsent,
   isAnalyticsConfigured,
@@ -74,21 +72,15 @@ function initTheme() {
 }
 
 function initApp() {
-  console.log('[initApp] Starting initialization...');
   initTheme();
   initAnalyticsConsent();
-  
-  console.log('[initApp] TOOLS array has', TOOLS.length, 'tools');
-  
   ['total-tools-nav', 'total-tools-hero', 'total-tools-about'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.textContent = TOOLS.length;
   });
 
-  console.log('[initApp] Rendering categories and tools...');
   renderCategories();
   renderTools();
-  
   document.getElementById('search-input')?.addEventListener('input', renderTools);
   setupDropzone();
   setupCommerceTestUi();
@@ -97,10 +89,8 @@ function initApp() {
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => e.preventDefault());
 
-  console.log('[initApp] Syncing remote sponsors...');
   syncRemoteSponsor().then(() => applySponsors());
   trackEvent('app_launched');
-  console.log('[initApp] Initialization complete');
 }
 
 function setupCommerceTestUi() {
@@ -205,12 +195,8 @@ function filterCategory(cat) {
 }
 
 function renderTools() {
-  console.log('[renderTools] Starting render...');
   const grid = document.getElementById('tools-grid');
-  if (!grid) {
-    console.warn('[renderTools] Grid element #tools-grid not found!');
-    return;
-  }
+  if (!grid) return;
 
   const searchInput = document.getElementById('search-input');
   const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
@@ -220,10 +206,7 @@ function renderTools() {
     (t.title.toLowerCase().includes(query) || t.desc.toLowerCase().includes(query))
   );
 
-  console.log('[renderTools] Filtered tools:', filtered.length, 'from', TOOLS.length);
-
   if (filtered.length === 0) {
-    console.log('[renderTools] No tools found, showing empty message');
     grid.innerHTML = `<p class="col-span-full text-center text-gray-500 py-10">No tools found.</p>`;
     return;
   }
@@ -244,7 +227,6 @@ function renderTools() {
   }
 
   grid.innerHTML = cards.join('');
-  console.log('[renderTools] Rendered', cards.length, 'cards to grid');
   applySponsors();
 }
 
@@ -1891,14 +1873,12 @@ async function runTool() {
   trackEvent('tool_used', activeTool.id);
 
   try {
-    // Use toolRunner for tier checking, queue management, and feature gating
-    const toolRunResult = await toolRunner.runTool(activeTool.id, {
+    const result = await activeTool.run({
       files: uploadedFiles.map(f => ({ ...f, buffer: f.buffer.slice(0) })),
       options,
       onProgress: (pct) => updateProgress(pct)
     });
 
-    const result = toolRunResult.result;
     latestResult = result;
     updateProgress(100);
 
@@ -1921,12 +1901,7 @@ async function runTool() {
       downloadResult();
     }
   } catch (err) {
-    // Check if it's a tier access error
-    if (err.code === 'TIER_REQUIRED') {
-      showToast(`Pro feature: Upgrade to ${err.requiredTier} tier to access this tool.`, 'error');
-    } else {
-      showToast('Failed: ' + err.message, 'error');
-    }
+    showToast('Failed: ' + err.message, 'error');
     trackEvent('tool_error', activeTool.id);
   } finally {
     btn.disabled = false;
@@ -1963,10 +1938,6 @@ function toggleDarkMode() {
 }
 
 initApp();
-tierUI.init();
-
-// Set up tool runner with tier UI for upgrade prompts
-toolRunner.setTierUI(tierUI);
 
 window.filterCategory = filterCategory;
 window.openTool = openTool;
