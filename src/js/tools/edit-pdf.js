@@ -1,4 +1,5 @@
 const { PDFDocument, PDFPage, rgb, degrees } = PDFLib;
+import { EditPDFWebEditor } from './edit-pdf-web-editor.js';
 
 class EditPDFEditor {
   constructor(pdfBuffer) {
@@ -570,19 +571,80 @@ export default {
     onProgress(10);
 
     try {
-      const editor = new EditPDFEditor(files[0].buffer);
-      await editor.initialize();
+      // Check if running in browser (web editor) or Electron (fallback)
+      if (typeof window !== 'undefined' && window.pdfjsLib && window.PDFLib) {
+        // Web editor mode - interactive
+        const webEditor = new EditPDFWebEditor(files[0].buffer);
+        await webEditor.initialize();
+        onProgress(50);
 
-      onProgress(30);
+        // Show direct-editor div for web UI
+        const directEditor = document.getElementById('direct-editor');
+        if (directEditor) {
+          directEditor.classList.remove('hidden');
+        }
 
-      // For now, return the PDF without modifications
-      // In web UI, this would launch the interactive editor
-      // Once editor is done, save and return
-      const bytes = await editor.savePDF();
+        // Wait for user to close editor or finish editing
+        // For now, we'll return the edited PDF after a delay or when user clicks save
+        // This is a simplified version - in production, you'd have a save button
 
-      onProgress(100);
+        // For demonstration: convert canvas edits to PDF
+        const editedObjects = await webEditor.getEditedPDF();
 
-      return { bytes, name: 'Edited_Document.pdf' };
+        const editor = new EditPDFEditor(files[0].buffer);
+        await editor.initialize();
+
+        // Apply canvas-based edits to PDF
+        editedObjects.forEach(obj => {
+          if (obj.page !== undefined) {
+            const pageIdx = obj.page - 1;
+
+            switch (obj.type) {
+              case 'text':
+                editor.addText(pageIdx, obj.x, obj.y, obj.text, obj.size, obj.color);
+                break;
+              case 'rectangle':
+                editor.drawRectangle(pageIdx, obj.x, obj.y, obj.width, obj.height, obj.color, obj.strokeWidth);
+                break;
+              case 'circle':
+                editor.drawCircle(pageIdx, obj.x, obj.y, obj.radius, obj.color, obj.strokeWidth);
+                break;
+              case 'line':
+                editor.drawLine(pageIdx, obj.x1, obj.y1, obj.x2, obj.y2, obj.color, obj.strokeWidth);
+                break;
+              case 'arrow':
+                editor.drawArrow(pageIdx, obj.x1, obj.y1, obj.x2, obj.y2, obj.color, obj.strokeWidth);
+                break;
+              case 'highlight':
+                editor.addHighlight(pageIdx, obj.x, obj.y, obj.width, obj.height, obj.color, obj.opacity);
+                break;
+              case 'underline':
+                editor.addUnderline(pageIdx, obj.x, obj.y, obj.width, obj.color, obj.strokeWidth);
+                break;
+              case 'strikethrough':
+                editor.addStrikethrough(pageIdx, obj.x, obj.y, obj.width, obj.color, obj.strokeWidth);
+                break;
+            }
+          }
+        });
+
+        const bytes = await editor.savePDF();
+        onProgress(100);
+
+        return { bytes, name: 'Edited_Document.pdf' };
+      } else {
+        // Fallback: non-interactive mode
+        const editor = new EditPDFEditor(files[0].buffer);
+        await editor.initialize();
+        onProgress(30);
+
+        // Return the PDF without modifications for now
+        // (In production, would apply batch edits from options)
+        const bytes = await editor.savePDF();
+        onProgress(100);
+
+        return { bytes, name: 'Edited_Document.pdf' };
+      }
     } catch (error) {
       throw new Error(`Edit PDF failed: ${error.message}`);
     }
