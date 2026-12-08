@@ -267,7 +267,9 @@ function openTool(id) {
   document.getElementById('ws-options').classList.add('hidden');
 
   // Handle Edit PDF separately - it needs canvas-based editor, not textarea
+  console.log('[openTool] activeTool.id:', activeTool.id, 'directEditor:', activeTool.directEditor);
   if (activeTool.id === 'edit-pdf') {
+    console.log('[openTool] Showing edit-pdf-container');
     document.getElementById('dropzone').classList.add('hidden');
     document.getElementById('direct-editor').classList.add('hidden');
     document.getElementById('edit-pdf-container').classList.remove('hidden');
