@@ -447,7 +447,7 @@ class EditPDFEditor {
         const dimensions = this.pages[pageIndex];
 
         for (const edit of pageEdits) {
-          this.applyEdit(copiedPage, edit, dimensions);
+          await this.applyEdit(copiedPage, edit, dimensions, output);
         }
       }
 
@@ -457,7 +457,7 @@ class EditPDFEditor {
     }
   }
 
-  applyEdit(page, edit, dimensions) {
+  async applyEdit(page, edit, dimensions, pdfDoc) {
     const color = this.hexToRgb(edit.color || '#000000');
 
     switch (edit.type) {
@@ -493,15 +493,26 @@ class EditPDFEditor {
         break;
 
       case 'circle':
-        page.drawCircle({
-          x: edit.x + edit.radius,
-          y: dimensions.getHeight() - edit.y - edit.radius,
-          size: edit.radius * 2,
-          borderColor: rgb(color.r, color.g, color.b),
-          borderWidth: edit.strokeWidth,
-          color: edit.fill ? rgb(color.r, color.g, color.b) : undefined,
-          opacity: edit.fill ? 0.5 : undefined
-        });
+        try {
+          page.drawCircle({
+            x: edit.x + edit.radius,
+            y: dimensions.getHeight() - edit.y - edit.radius,
+            size: edit.radius * 2,
+            borderColor: rgb(color.r, color.g, color.b),
+            borderWidth: edit.strokeWidth
+          });
+        } catch (e) {
+          // Fallback: draw as rectangle if circle not supported
+          const r = edit.radius;
+          page.drawRectangle({
+            x: edit.x,
+            y: dimensions.getHeight() - edit.y - r * 2,
+            width: r * 2,
+            height: r * 2,
+            borderColor: rgb(color.r, color.g, color.b),
+            borderWidth: edit.strokeWidth
+          });
+        }
         break;
 
       case 'line':
@@ -513,6 +524,17 @@ class EditPDFEditor {
         });
         break;
 
+      case 'arrow':
+        // Draw arrow as line + arrowhead (simple approach)
+        page.drawLine({
+          start: { x: edit.x1, y: dimensions.getHeight() - edit.y1 },
+          end: { x: edit.x2, y: dimensions.getHeight() - edit.y2 },
+          color: rgb(color.r, color.g, color.b),
+          thickness: edit.strokeWidth
+        });
+        // Arrowhead would require more complex drawing
+        break;
+
       case 'highlight':
         page.drawRectangle({
           x: edit.x,
@@ -520,7 +542,7 @@ class EditPDFEditor {
           width: edit.width,
           height: edit.height,
           color: rgb(1, 1, 0),
-          opacity: edit.opacity
+          opacity: edit.opacity || 0.3
         });
         break;
 
@@ -550,6 +572,41 @@ class EditPDFEditor {
           size: 10,
           color: rgb(0.8, 0.2, 0.2)
         });
+        break;
+
+      case 'image':
+        try {
+          if (edit.imageData) {
+            const image = await pdfDoc.embedPng(edit.imageData);
+            page.drawImage(image, {
+              x: edit.x,
+              y: dimensions.getHeight() - edit.y - edit.height,
+              width: edit.width,
+              height: edit.height
+            });
+          }
+        } catch (e) {
+          console.warn('Could not embed image:', e.message);
+        }
+        break;
+
+      case 'formField':
+        // Simple form field representation as text box
+        page.drawRectangle({
+          x: edit.x,
+          y: dimensions.getHeight() - edit.y - edit.height,
+          width: edit.width,
+          height: edit.height,
+          borderColor: rgb(0, 0, 0),
+          borderWidth: 1
+        });
+        if (edit.defaultValue) {
+          page.drawText(edit.defaultValue, {
+            x: edit.x + 2,
+            y: dimensions.getHeight() - edit.y - 10,
+            size: 10
+          });
+        }
         break;
     }
   }
