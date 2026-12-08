@@ -266,13 +266,20 @@ function openTool(id) {
   document.getElementById('progress-wrapper').classList.add('hidden');
   document.getElementById('ws-options').classList.add('hidden');
 
-  if (activeTool.directEditor) {
+  // Handle Edit PDF separately - it needs canvas-based editor, not textarea
+  if (activeTool.id === 'edit-pdf') {
+    document.getElementById('dropzone').classList.add('hidden');
+    document.getElementById('direct-editor').classList.add('hidden');
+    document.getElementById('edit-pdf-container').classList.remove('hidden');
+  } else if (activeTool.directEditor) {
     document.getElementById('dropzone').classList.add('hidden');
     document.getElementById('direct-editor').classList.remove('hidden');
     document.getElementById('direct-textarea').value = '';
+    document.getElementById('edit-pdf-container').classList.add('hidden');
   } else {
     document.getElementById('dropzone').classList.remove('hidden');
     document.getElementById('direct-editor').classList.add('hidden');
+    document.getElementById('edit-pdf-container').classList.add('hidden');
   }
   renderOptions(activeTool.id);
   window.scrollTo(0, 0);

@@ -28,9 +28,9 @@ class EditPDFWebEditor {
       this.initializing = true;
 
       // Create container
-      const container = document.getElementById('direct-editor');
+      const container = document.getElementById('edit-pdf-container');
       if (!container) {
-        throw new Error('Direct editor container not found in DOM');
+        throw new Error('Edit PDF container not found in DOM');
       }
 
       this.createEditorHTML();
@@ -59,7 +59,7 @@ class EditPDFWebEditor {
   }
 
   createEditorHTML() {
-    const container = document.getElementById('direct-editor');
+    const container = document.getElementById('edit-pdf-container');
     if (!container) return;
 
     // Clear existing content

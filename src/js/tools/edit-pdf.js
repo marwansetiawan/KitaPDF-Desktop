@@ -620,7 +620,7 @@ export default {
   multiple: false,
   accept: 'application/pdf',
   icon: '✏️',
-  directEditor: true,
+  directEditor: false,
   async run({ files, options = {}, onProgress = () => {} }) {
     if (!files?.[0]?.buffer) {
       throw new Error('Choose a PDF to edit.');
@@ -633,10 +633,10 @@ export default {
       if (typeof window !== 'undefined' && window.pdfjsLib && window.PDFLib) {
         // Web editor mode - interactive
         
-        // Show direct-editor div BEFORE initialization
-        const directEditor = document.getElementById('direct-editor');
-        if (directEditor) {
-          directEditor.classList.remove('hidden');
+        // Show edit-pdf-container div BEFORE initialization
+        const editorContainer = document.getElementById('edit-pdf-container');
+        if (editorContainer) {
+          editorContainer.classList.remove('hidden');
         }
         
         const webEditor = new EditPDFWebEditor(files[0].buffer);
@@ -694,9 +694,9 @@ export default {
               delete window.editPDFSave;
 
               // Hide editor
-              const directEditor = document.getElementById('direct-editor');
-              if (directEditor) {
-                directEditor.classList.add('hidden');
+              const editorContainer = document.getElementById('edit-pdf-container');
+              if (editorContainer) {
+                editorContainer.classList.add('hidden');
               }
             } catch (error) {
               reject(error);
