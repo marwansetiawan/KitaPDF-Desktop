@@ -28,6 +28,11 @@ class EditPDFWebEditor {
       this.initializing = true;
 
       // Create container
+      const container = document.getElementById('direct-editor');
+      if (!container) {
+        throw new Error('Direct editor container not found in DOM');
+      }
+
       this.createEditorHTML();
 
       // Initialize PDF.js viewer
@@ -99,7 +104,7 @@ class EditPDFWebEditor {
         <div class="edit-viewer-container" id="edit-viewer-container">
           <div id="pdf-container" style="position: relative; display: inline-block; margin: 0 auto;">
             <canvas id="pdf-canvas" style="border: 1px solid #ccc; display: block;"></canvas>
-            <canvas id="draw-canvas" style="position: absolute; top: 0; left: 0; cursor: crosshair; display: none;"></canvas>
+            <canvas id="draw-canvas" style="position: absolute; top: 0; left: 0; cursor: crosshair;"></canvas>
           </div>
         </div>
 
@@ -258,7 +263,13 @@ class EditPDFWebEditor {
 
   setupCanvas() {
     this.canvas = document.getElementById('draw-canvas');
+    if (!this.canvas) {
+      throw new Error('Draw canvas element not found');
+    }
     this.ctx = this.canvas.getContext('2d');
+    if (!this.ctx) {
+      throw new Error('Failed to get 2D context from canvas');
+    }
   }
 
   setupEventListeners() {

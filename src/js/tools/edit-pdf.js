@@ -632,15 +632,16 @@ export default {
       // Check if running in browser (web editor) or Electron (fallback)
       if (typeof window !== 'undefined' && window.pdfjsLib && window.PDFLib) {
         // Web editor mode - interactive
-        const webEditor = new EditPDFWebEditor(files[0].buffer);
-        await webEditor.initialize();
-        onProgress(50);
-
-        // Show direct-editor div for web UI
+        
+        // Show direct-editor div BEFORE initialization
         const directEditor = document.getElementById('direct-editor');
         if (directEditor) {
           directEditor.classList.remove('hidden');
         }
+        
+        const webEditor = new EditPDFWebEditor(files[0].buffer);
+        await webEditor.initialize();
+        onProgress(50);
 
         // Create a promise that resolves when user saves
         return new Promise((resolve, reject) => {
