@@ -620,6 +620,7 @@ export default {
   multiple: false,
   accept: 'application/pdf',
   icon: '✏️',
+  directEditor: true,
   async run({ files, options = {}, onProgress = () => {} }) {
     if (!files?.[0]?.buffer) {
       throw new Error('Choose a PDF to edit.');
@@ -641,54 +642,72 @@ export default {
           directEditor.classList.remove('hidden');
         }
 
-        // Wait for user to close editor or finish editing
-        // For now, we'll return the edited PDF after a delay or when user clicks save
-        // This is a simplified version - in production, you'd have a save button
+        // Create a promise that resolves when user saves
+        return new Promise((resolve, reject) => {
+          // Store callback for save button
+          window.editPDFSave = async (editedObjects) => {
+            try {
+              const editor = new EditPDFEditor(files[0].buffer);
+              await editor.initialize();
 
-        // For demonstration: convert canvas edits to PDF
-        const editedObjects = await webEditor.getEditedPDF();
+              // Apply canvas-based edits to PDF
+              editedObjects.forEach(obj => {
+                if (obj.page !== undefined) {
+                  const pageIdx = obj.page - 1;
 
-        const editor = new EditPDFEditor(files[0].buffer);
-        await editor.initialize();
+                  switch (obj.type) {
+                    case 'text':
+                      editor.addText(pageIdx, obj.x, obj.y, obj.text, obj.size, obj.color);
+                      break;
+                    case 'rectangle':
+                      editor.drawRectangle(pageIdx, obj.x, obj.y, obj.width, obj.height, obj.color, obj.strokeWidth);
+                      break;
+                    case 'circle':
+                      editor.drawCircle(pageIdx, obj.x, obj.y, obj.radius, obj.color, obj.strokeWidth);
+                      break;
+                    case 'line':
+                      editor.drawLine(pageIdx, obj.x1, obj.y1, obj.x2, obj.y2, obj.color, obj.strokeWidth);
+                      break;
+                    case 'arrow':
+                      editor.drawArrow(pageIdx, obj.x1, obj.y1, obj.x2, obj.y2, obj.color, obj.strokeWidth);
+                      break;
+                    case 'highlight':
+                      editor.addHighlight(pageIdx, obj.x, obj.y, obj.width, obj.height, obj.color, obj.opacity);
+                      break;
+                    case 'underline':
+                      editor.addUnderline(pageIdx, obj.x, obj.y, obj.width, obj.color, obj.strokeWidth);
+                      break;
+                    case 'strikethrough':
+                      editor.addStrikethrough(pageIdx, obj.x, obj.y, obj.width, obj.color, obj.strokeWidth);
+                      break;
+                  }
+                }
+              });
 
-        // Apply canvas-based edits to PDF
-        editedObjects.forEach(obj => {
-          if (obj.page !== undefined) {
-            const pageIdx = obj.page - 1;
+              const bytes = await editor.savePDF();
+              onProgress(100);
 
-            switch (obj.type) {
-              case 'text':
-                editor.addText(pageIdx, obj.x, obj.y, obj.text, obj.size, obj.color);
-                break;
-              case 'rectangle':
-                editor.drawRectangle(pageIdx, obj.x, obj.y, obj.width, obj.height, obj.color, obj.strokeWidth);
-                break;
-              case 'circle':
-                editor.drawCircle(pageIdx, obj.x, obj.y, obj.radius, obj.color, obj.strokeWidth);
-                break;
-              case 'line':
-                editor.drawLine(pageIdx, obj.x1, obj.y1, obj.x2, obj.y2, obj.color, obj.strokeWidth);
-                break;
-              case 'arrow':
-                editor.drawArrow(pageIdx, obj.x1, obj.y1, obj.x2, obj.y2, obj.color, obj.strokeWidth);
-                break;
-              case 'highlight':
-                editor.addHighlight(pageIdx, obj.x, obj.y, obj.width, obj.height, obj.color, obj.opacity);
-                break;
-              case 'underline':
-                editor.addUnderline(pageIdx, obj.x, obj.y, obj.width, obj.color, obj.strokeWidth);
-                break;
-              case 'strikethrough':
-                editor.addStrikethrough(pageIdx, obj.x, obj.y, obj.width, obj.color, obj.strokeWidth);
-                break;
+              resolve({ bytes, name: 'Edited_Document.pdf' });
+
+              // Clean up
+              delete window.editPDFSave;
+
+              // Hide editor
+              const directEditor = document.getElementById('direct-editor');
+              if (directEditor) {
+                directEditor.classList.add('hidden');
+              }
+            } catch (error) {
+              reject(error);
             }
-          }
+          };
+
+          // Set timeout for editor - user has 1 hour to save
+          const timeout = setTimeout(() => {
+            reject(new Error('Editor session timed out'));
+            delete window.editPDFSave;
+          }, 3600000);
         });
-
-        const bytes = await editor.savePDF();
-        onProgress(100);
-
-        return { bytes, name: 'Edited_Document.pdf' };
       } else {
         // Fallback: non-interactive mode
         const editor = new EditPDFEditor(files[0].buffer);

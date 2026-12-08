@@ -41,6 +41,9 @@ class EditPDFWebEditor {
 
       // Setup toolbar
       this.setupToolbar();
+      
+      // Setup save button
+      this.setupSaveButton();
 
       this.initializing = false;
       return true;
@@ -623,6 +626,55 @@ class EditPDFWebEditor {
   async getEditedPDF() {
     // Convert canvas edits to PDF edits via the editor module
     return this.objects;
+  }
+
+  setupSaveButton() {
+    // Create save button in toolbar if not exists
+    const toolbar = document.getElementById('edit-toolbar');
+    if (!toolbar || document.getElementById('save-btn')) return;
+
+    const toolGroup = document.createElement('div');
+    toolGroup.className = 'tool-group' ;
+    toolGroup.innerHTML = `
+      <button class="tool-btn" id="save-btn" title="Save & Download" style="background: #4CAF50; color: white; font-weight: bold;">💾 Save PDF</button>
+    `;
+    toolbar.appendChild(toolGroup);
+
+    document.getElementById('save-btn')?.addEventListener('click', async () => {
+      this.updateStatusMessage('Saving PDF...');
+      try {
+        await this.savePDFWithEdits();
+        this.updateStatusMessage('PDF saved successfully!');
+      } catch (error) {
+        this.updateStatusMessage(`Error: ${error.message}`);
+      }
+    });
+  }
+
+  updateStatusMessage(message) {
+    const statusEl = document.getElementById('status-message');
+    if (statusEl) {
+      statusEl.textContent = message;
+      if (message.includes('successfully')) {
+        statusEl.style.color = '#4CAF50';
+      } else if (message.includes('Error')) {
+        statusEl.style.color = '#f44336';
+      } else {
+        statusEl.style.color = '#666';
+      }
+    }
+  }
+
+  async savePDFWithEdits() {
+    if (!this.objects || this.objects.length === 0) {
+      alert('No edits made. Please add some edits before saving.');
+      return;
+    }
+
+    // Trigger download via parent tool
+    if (window.editPDFSave) {
+      window.editPDFSave(this.objects);
+    }
   }
 }
 
