@@ -1,12 +1,7 @@
 import { TOOLS, getTool, CATEGORIES } from './tools.js';
 import { syncRemoteSponsor, applySponsors } from './sponsor.js';
 import { commerce } from './commerce.js';
-import {
-  getAnalyticsConsent,
-  isAnalyticsConfigured,
-  setAnalyticsConsent,
-  trackEvent
-} from './tracker.js';
+import { getAnalyticsConsent, isAnalyticsConfigured, setAnalyticsConsent, trackEvent } from './tracker.js';
 
 let activeTool = null;
 let uploadedFiles = [];
@@ -25,10 +20,7 @@ function showToast(message, type = 'info') {
   el.className = `px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold transition-opacity duration-300 ${colors[type] || colors.info}`;
   el.textContent = message;
   container.appendChild(el);
-  setTimeout(() => {
-    el.style.opacity = '0';
-    setTimeout(() => el.remove(), 300);
-  }, 3500);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3500);
 }
 
 function initTheme() {
@@ -69,12 +61,8 @@ function setupCommerceTestUi() {
   if (!openButton || !modal || !region || !status || !providerLabel) return;
 
   openButton.classList.remove('hidden');
-  const updateStatus = () => {
-    status.textContent = commerce.isNoAdsActive() ? 'TEST: No Ads aktif. Tidak ada pembayaran sungguhan.' : 'TEST: No Ads belum aktif.';
-  };
-  const updateProvider = () => {
-    providerLabel.textContent = region.value === 'ID' ? 'Indonesia · Midtrans Sandbox' : 'International · Lemon Squeezy';
-  };
+  const updateStatus = () => { status.textContent = commerce.isNoAdsActive() ? 'TEST: No Ads aktif. Tidak ada pembayaran sungguhan.' : 'TEST: No Ads belum aktif.'; };
+  const updateProvider = () => { providerLabel.textContent = region.value === 'ID' ? 'Indonesia · Midtrans Sandbox' : 'International · Lemon Squeezy'; };
   const closeModal = () => modal.classList.add('hidden');
 
   openButton.addEventListener('click', () => { updateStatus(); updateProvider(); modal.classList.remove('hidden'); });
@@ -175,7 +163,7 @@ function openTool(id) {
   document.getElementById('progress-wrapper').classList.add('hidden');
   document.getElementById('ws-options').classList.add('hidden');
 
-  // --- PERBAIKAN ADA DI SINI ---
+  // --- PERBAIKAN FINAL: Dropzone muncul untuk edit-pdf ---
   if (activeTool.directEditor && activeTool.id !== 'edit-pdf') {
     document.getElementById('dropzone').classList.add('hidden');
     document.getElementById('direct-editor').classList.remove('hidden');
@@ -184,11 +172,10 @@ function openTool(id) {
     document.getElementById('dropzone').classList.remove('hidden');
     document.getElementById('direct-editor').classList.add('hidden');
   }
-  // ---------------------------
 
   renderOptions(activeTool.id);
   window.scrollTo(0, 0);
 }
 
-// (Fungsi renderOptions, setupSignaturePad, setupCropPlacement, dll TETAP SAMA SEPERTI SEBELUMNYA)
-// (Gua potong biar nggak kepanjangan, JANGAN HAPUS fungsi-fungsi itu dari file lu, lu cuma perlu ganti bagian openTool di atas)
+// (Sisanya sama persis kayak file main.js lu sebelumnya: renderOptions, setupSignaturePad, dll. 
+// CUKUP GANTI BAGIAN openTool DI ATAS SAJA, sisanya biarin utuh).
