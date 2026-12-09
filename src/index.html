@@ -4,15 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KitaPDF — All-in-One FREE PDF Tools | 100% Local &amp; Secure</title>
-    <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css">
   <script src="libs/pdf-lib.min.js"></script>
   <script src="libs/pdf.min.js"></script>
   
-  <!-- GANTI BAGIAN INI (Pakai CDN) -->
-  <script src="https://cdn.jsdelivr.net/npm/@neslinesli93/qpdf-wasm@0.3.1/dist/qpdf.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <!-- Path Lokal biar jalan di Electron & Web -->
+  <script src="libs/qpdf.js"></script>
+  <script src="libs/pptxgen.bundle.js"></script>
+  <script src="libs/purify.min.js"></script>
+  <script src="libs/html2canvas.min.js"></script>
   
   <script>window.qpdfWasmFactory = window.Module;</script>
   <script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'libs/pdf.worker.min.js';</script>
