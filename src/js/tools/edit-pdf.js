@@ -1,4 +1,3 @@
-const { PDFDocument, rgb } = PDFLib;
 import { EditPDFWebEditor } from './edit-pdf-web-editor.js';
 
 class EditPDFEditor {
@@ -8,6 +7,8 @@ class EditPDFEditor {
   }
 
   async initialize() {
+    // Pindahin destructuring ke dalam fungsi biar aman
+    const { PDFDocument } = window.PDFLib;
     this.pdfDoc = await PDFDocument.load(this.pdfBuffer, { ignoreEncryption: true });
     this.pages = this.pdfDoc.getPages();
   }
@@ -27,6 +28,7 @@ class EditPDFEditor {
   }
 
   async savePDF() {
+    const { PDFDocument, rgb } = window.PDFLib;
     const output = await PDFDocument.create();
 
     for (let pageIndex = 0; pageIndex < this.pages.length; pageIndex++) {
