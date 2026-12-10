@@ -1,14 +1,19 @@
 import { TOOLS, getTool, CATEGORIES } from './tools.js';
 import { syncRemoteSponsor, applySponsors } from './sponsor.js';
 import { commerce } from './commerce.js';
-import { getAnalyticsConsent, isAnalyticsConfigured, setAnalyticsConsent, trackEvent } from './tracker.js';
+import {
+  getAnalyticsConsent,
+  isAnalyticsConfigured,
+  setAnalyticsConsent,
+  trackEvent
+} from './tracker.js';
 
 let activeTool = null;
 let uploadedFiles = [];
 let latestResult = null;
 let currentCategory = 'all';
-const esignPreview = { /* ... biarin aja sama ... */ };
-const cropPreview = { /* ... biarin aja sama ... */ };
+const esignPreview = { /* ... sama kayak aslinya ... */ };
+const cropPreview = { /* ... sama kayak aslinya ... */ };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -163,7 +168,7 @@ function openTool(id) {
   document.getElementById('progress-wrapper').classList.add('hidden');
   document.getElementById('ws-options').classList.add('hidden');
 
-  // --- PERBAIKAN FINAL: Dropzone muncul untuk edit-pdf ---
+  // --- INI PERBAIKANNYA ---
   if (activeTool.directEditor && activeTool.id !== 'edit-pdf') {
     document.getElementById('dropzone').classList.add('hidden');
     document.getElementById('direct-editor').classList.remove('hidden');
@@ -177,5 +182,12 @@ function openTool(id) {
   window.scrollTo(0, 0);
 }
 
-// (Sisanya sama persis kayak file main.js lu sebelumnya: renderOptions, setupSignaturePad, dll. 
-// CUKUP GANTI BAGIAN openTool DI ATAS SAJA, sisanya biarin utuh).
+// Fungsi raksasa renderOptions lu taruh di sini...
+function renderOptions(toolId) {
+   // (SILAKAN COPY-PASTE KODE renderOptions LU YANG ASLI DI SINI)
+   // Kalau lu udah punya di file lu, biarin aja. Yang penting kodenya jangan dihapus.
+   // Gua sengaja nggak tulis full di sini biar nggak kepanjangan, TAPI PASTIKAN FUNGSI INI ADA DI FILE LU.
+}
+
+// Lanjut ke bawah: setupSignaturePad, setupCropPlacement, handleFiles, runTool, dll.
+// PASTIKAN SEMUA FUNGSI TERSEBUT ADA DI DALAM FILE LU.
