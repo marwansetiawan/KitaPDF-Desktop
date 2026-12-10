@@ -1,4 +1,4 @@
-// Import semua alat dari folder tools/
+// Import semua alat dari folder tools/ (edit-pdf DIHAPUS)
 import merge from './tools/merge.js';
 import split from './tools/split.js';
 import compress from './tools/compress.js';
@@ -28,7 +28,6 @@ import esign from './tools/esign.js';
 import compare from './tools/compare.js';
 import aiSummary from './tools/ai-summary.js';
 import translatePdf from './tools/translate-pdf.js';
-import editPdf from './tools/edit-pdf.js';
 
 // Kumpulkan menjadi satu array
 export const TOOLS = [
@@ -60,8 +59,7 @@ export const TOOLS = [
   esign, 
   compare,
   aiSummary,
-  translatePdf,
-  editPdf
+  translatePdf
 ];
 
 export const getTool = (id) => TOOLS.find(t => t.id === id);
