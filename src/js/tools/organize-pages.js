@@ -1,25 +1,23 @@
-const { PDFDocument, degrees } = PDFLib;
+const { PDFDocument, degrees } = window.PDFLib;
 
 class OrganizePDFVisualizer {
   constructor(pdfBuffer) {
     this.pdfBuffer = pdfBuffer;
     this.pdfDoc = null;
-    this.pages = []; // Array of { originalIndex, rotation, deleted }
+    this.pages = []; 
     this.savePromise = new Promise((resolve) => { this.resolveSave = resolve; });
   }
 
   async initialize() {
     this.createUI();
-    // 1. Load PDF pakai PDF.js untuk render
-    const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(this.pdfBuffer.slice(0)) });
+    const loadingTask = window.pdfjsLib.getDocument({ data: new Uint8Array(this.pdfBuffer.slice(0)) });
     this.pdfDoc = await loadingTask.promise;
     
-    // 2. Inisialisasi state halaman
     for (let i = 0; i < this.pdfDoc.numPages; i++) {
-      this.pages.push({ id: `page-${i}`, originalIndex: i, rotation: 0, deleted: false });
+      this.pages.push({ originalIndex: i, rotation: 0, deleted: false });
     }
 
-    await this.renderThumbnails();
+    this.renderGridDOM();
     this.setupEventListeners();
   }
 
@@ -28,123 +26,161 @@ class OrganizePDFVisualizer {
   createUI() {
     const container = document.getElementById('ws-options');
     container.innerHTML = `
-      <div class="organize-ui bg-[#f3f4f6] p-6 rounded-xl border border-gray-300">
-        <div class="flex justify-between items-center mb-6">
+      <div class="org-ui bg-[#f3f4f6] dark:bg-slate-900 p-6 rounded-xl border border-gray-300 dark:border-slate-700">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
           <div>
-            <h3 class="text-lg font-bold text-gray-800">Organize PDF</h3>
-            <p class="text-xs text-gray-500 mt-1">Drag & drop untuk mengubah urutan, atau gunakan tombol di setiap halaman.</p>
+            <h3 class="text-lg font-bold text-gray-800 dark:text-white">Visual Page Organizer</h3>
+            <p class="text-xs text-gray-500 dark:text-slate-400 mt-1">Drag & drop untuk ubah urutan. Klik ikon untuk putar atau hapus.</p>
           </div>
-          <button id="save-organize-btn" class="px-6 py-2.5 bg-brand-red text-white font-bold rounded-lg shadow-md hover:bg-red-700 transition">
-            Save & Organize
+          <button id="org-save-btn" class="px-6 py-2.5 bg-brand-red text-white font-bold rounded-lg shadow-md hover:bg-red-700 transition w-full sm:w-auto flex items-center justify-center gap-2">
+            <span>Save & Organize</span>
           </button>
         </div>
-        <div id="organize-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-          <!-- Thumbnails akan di-inject di sini -->
+        <div id="org-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 min-h-[300px]">
+          <div class="col-span-full flex flex-col items-center justify-center py-10">
+             <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-red mb-3"></div>
+             <p class="text-gray-500 text-sm font-semibold">Menyiapkan halaman...</p>
+          </div>
         </div>
       </div>
       <style>
-        .page-thumb { cursor: grab; transition: transform 0.2s; position: relative; }
-        .page-thumb:active { cursor: grabbing; }
-        .page-thumb.dragging { opacity: 0.5; transform: scale(0.95); }
-        .page-thumb.deleted { opacity: 0.3; pointer-events: none; }
-        .page-thumb canvas { width: 100%; height: auto; display: block; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
-        .thumb-controls { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.6); padding: 4px; display: flex; justify-content: space-around; opacity: 0; transition: opacity 0.2s; border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; }
-        .page-thumb:hover .thumb-controls { opacity: 1; }
-        .thumb-controls button { background: none; border: none; color: white; cursor: pointer; font-size: 14px; padding: 2px 6px; }
-        .thumb-controls button:hover { background: rgba(255,255,255,0.2); border-radius: 3px; }
+        .org-page-item { cursor: grab; transition: transform 0.2s, opacity 0.2s; position: relative; }
+        .org-page-item:active { cursor: grabbing; }
+        .org-page-item.dragging { opacity: 0.3; transform: scale(0.95); }
+        .org-page-item.deleted { opacity: 0.2; pointer-events: none; filter: grayscale(100%); }
+        .org-thumb-container { aspect-ratio: 1 / 1.414; background-color: #e5e7eb; display: flex; align-items: center; justify-content: center; border-radius: 4px; overflow: hidden; }
+        .dark .org-thumb-container { background-color: #1e293b; }
+        .org-thumb-container canvas { width: 100%; height: 100%; object-fit: contain; transition: transform 0.3s ease; }
+        .org-page-controls { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.7); padding: 4px; display: flex; justify-content: space-around; opacity: 0; transition: opacity 0.2s; border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; }
+        .org-page-item:hover .org-page-controls { opacity: 1; }
+        .org-page-controls button { color: white; background: none; border: none; cursor: pointer; font-size: 14px; padding: 4px; border-radius: 4px; }
+        .org-page-controls button:hover { background: rgba(255,255,255,0.2); }
       </style>
     `;
   }
 
-  async renderThumbnails() {
-    const grid = document.getElementById('organize-grid');
-    grid.innerHTML = '';
+  renderGridDOM() {
+    const grid = document.getElementById('org-grid');
+    grid.innerHTML = ''; 
+
+    const observer = new IntersectionObserver((entries, obs) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const el = entry.target;
+          const stateIndex = parseInt(el.dataset.stateIndex);
+          this.renderThumbnail(stateIndex, el);
+          obs.unobserve(el); 
+        }
+      });
+    }, { rootMargin: "200px" });
 
     for (let i = 0; i < this.pdfDoc.numPages; i++) {
-      const page = await this.pdfDoc.getPage(i + 1);
-      const viewport = page.getViewport({ scale: 0.3 }); // Skala kecil buat thumbnail
+      const div = document.createElement('div');
+      div.className = 'org-page-item bg-white dark:bg-slate-800 p-2 rounded-lg shadow-sm border border-gray-200 dark:border-slate-700';
+      div.draggable = true;
+      div.dataset.stateIndex = i; 
+      
+      div.innerHTML = `
+        <div class="relative">
+          <div class="org-thumb-container" id="org-thumb-${i}">
+            <span class="text-gray-400 text-[10px] text-center p-2">Memuat...</span>
+          </div>
+          <div class="org-page-controls">
+            <button onclick="window.orgRotatePage(${i}, -90, event)" title="Putar Kiri">↺</button>
+            <button onclick="window.orgRotatePage(${i}, 90, event)" title="Putar Kanan">↻</button>
+            <button onclick="window.orgDeletePage(${i}, event)" title="Hapus">🗑️</button>
+          </div>
+          <span class="absolute top-1 left-1 bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded pointer-events-none" id="org-label-${i}">${i + 1}</span>
+        </div>
+      `;
+      
+      grid.appendChild(div);
+      observer.observe(div); 
+    }
+  }
+
+  async renderThumbnail(stateIndex, domElement) {
+    const container = domElement.querySelector('.org-thumb-container');
+    const state = this.pages[stateIndex];
+    
+    try {
+      const page = await this.pdfDoc.getPage(state.originalIndex + 1);
+      const viewport = page.getViewport({ scale: 0.4 }); 
       
       const canvas = document.createElement('canvas');
       canvas.width = viewport.width;
       canvas.height = viewport.height;
-      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-
-      const thumbDiv = document.createElement('div');
-      thumbDiv.className = 'page-thumb bg-white p-2 rounded shadow-sm';
-      thumbDiv.draggable = true;
-      thumbDiv.dataset.id = this.pages[i].id;
-      thumbDiv.innerHTML = `
-        <div class="relative">
-          ${canvas.outerHTML}
-          <div class="thumb-controls">
-            <button class="rotate-left" title="Rotate Left">↺</button>
-            <button class="rotate-right" title="Rotate Right">↻</button>
-            <button class="delete-page" title="Delete">🗑️</button>
-          </div>
-          <span class="absolute top-1 left-1 bg-black/50 text-white text-[10px] px-1.5 rounded">${i + 1}</span>
-        </div>
-      `;
       
-      // Simpan rotasi ke UI (untuk preview)
-      thumbDiv.querySelector('.rotate-left').addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.pages[i].rotation = (this.pages[i].rotation - 90) % 360;
-        this.applyRotationToCanvas(thumbDiv.querySelector('canvas'), this.pages[i].rotation);
-      });
-
-      thumbDiv.querySelector('.rotate-right').addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.pages[i].rotation = (this.pages[i].rotation + 90) % 360;
-        this.applyRotationToCanvas(thumbDiv.querySelector('canvas'), this.pages[i].rotation);
-      });
-
-      thumbDiv.querySelector('.delete-page').addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.pages[i].deleted = true;
-        thumbDiv.classList.add('deleted');
-        // Sembunyikan tombol delete agar tidak double delete
-        thumbDiv.querySelector('.thumb-controls').style.display = 'none';
-      });
-
-      grid.appendChild(thumbDiv);
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+      
+      container.innerHTML = ''; 
+      container.appendChild(canvas);
+      this.applyRotationToDom(stateIndex);
+    } catch (e) {
+      container.innerHTML = '<span class="text-red-500 text-[10px] text-center">Gagal</span>';
     }
   }
 
-  applyRotationToCanvas(canvas, deg) {
-    // Ini cuma visual preview di thumbnail
-    canvas.style.transform = `rotate(${deg}deg)`;
-    // Karena rotasi mengubah layout, kita beri jarak
-    if (deg === 90 || deg === 270) {
-      canvas.style.margin = '20px 0';
-    } else {
-      canvas.style.margin = '0';
+  applyRotationToDom(stateIndex) {
+    const container = document.getElementById(`org-thumb-${stateIndex}`);
+    if (!container) return;
+    const canvas = container.querySelector('canvas');
+    const rotation = this.pages[stateIndex].rotation;
+    if (canvas) {
+      canvas.style.transform = `rotate(${rotation}deg)`;
+      if (Math.abs(rotation) === 90 || Math.abs(rotation) === 270) {
+        canvas.style.transform += ' scale(0.7)'; 
+      }
     }
   }
 
   setupEventListeners() {
-    const grid = document.getElementById('organize-grid');
-    
-    // Drag & Drop logic
+    const self = this;
+    const grid = document.getElementById('org-grid');
+
+    // Expose functions to global window so inline onclick works
+    window.orgRotatePage = (stateIndex, deg, event) => {
+      event.stopPropagation();
+      self.pages[stateIndex].rotation = (self.pages[stateIndex].rotation + deg) % 360;
+      self.applyRotationToDom(stateIndex);
+    };
+
+    window.orgDeletePage = (stateIndex, event) => {
+      event.stopPropagation();
+      const el = document.querySelector(`[data-state-index="${stateIndex}"]`);
+      self.pages[stateIndex].deleted = !self.pages[stateIndex].deleted;
+      
+      if (self.pages[stateIndex].deleted) {
+        el.classList.add('deleted');
+        el.querySelector('.org-page-controls').style.display = 'none';
+      } else {
+        el.classList.remove('deleted');
+        el.querySelector('.org-page-controls').style.display = 'flex';
+      }
+    };
+
+    // Drag & Drop Logic
     let draggedItem = null;
     grid.addEventListener('dragstart', (e) => {
-      draggedItem = e.target.closest('.page-thumb');
+      draggedItem = e.target.closest('.org-page-item');
       if (!draggedItem) return;
       draggedItem.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
     });
 
     grid.addEventListener('dragend', () => {
       if (draggedItem) {
         draggedItem.classList.remove('dragging');
         draggedItem = null;
-        // Update array urutan page setelah drop
         this.updatePageOrderFromDOM();
       }
     });
 
     grid.addEventListener('dragover', (e) => {
       e.preventDefault();
-      const afterElement = getDragAfterElement(grid, e.clientX, e.clientY);
+      const afterElement = this.getDragAfterElement(grid, e.clientX, e.clientY);
       const draggable = document.querySelector('.dragging');
+      if (!draggable) return;
       if (afterElement == null) {
         grid.appendChild(draggable);
       } else {
@@ -152,8 +188,7 @@ class OrganizePDFVisualizer {
       }
     });
 
-    // Save Button
-    document.getElementById('save-organize-btn').addEventListener('click', async () => {
+    document.getElementById('org-save-btn').addEventListener('click', async () => {
       this.updatePageOrderFromDOM();
       const activePages = this.pages.filter(p => !p.deleted);
       if (activePages.length === 0) {
@@ -164,30 +199,43 @@ class OrganizePDFVisualizer {
     });
   }
 
+  getDragAfterElement(container, x, y) {
+    const draggableElements = [...container.querySelectorAll('.org-page-item:not(.dragging)')];
+    return draggableElements.reduce((closest, child) => {
+      const box = child.getBoundingClientRect();
+      const offset = y - box.top - box.height / 2;
+      if (offset < 0 && offset > closest.offset) {
+        return { offset: offset, element: child };
+      } else {
+        return closest;
+      }
+    }, { offset: Number.NEGATIVE_INFINITY }).element;
+  }
+
   updatePageOrderFromDOM() {
-    const domItems = Array.from(document.querySelectorAll('#organize-grid .page-thumb'));
+    const domItems = Array.from(document.querySelectorAll('#org-grid .org-page-item'));
     const newPages = [];
     domItems.forEach(item => {
-      const pageData = this.pages.find(p => p.id === item.dataset.id);
-      if (pageData) newPages.push(pageData);
+      const oldIndex = parseInt(item.dataset.stateIndex);
+      newPages.push(this.pages[oldIndex]);
     });
-    // Ganti urutan array pages dengan urutan DOM
+    
+    // Sinkronisasi ulang state array dan DOM attribute agar tidak error saat rotate/delete setelah di-drag
     this.pages = newPages;
+    domItems.forEach((item, newIndex) => {
+      item.dataset.stateIndex = newIndex;
+      const thumbContainer = item.querySelector('.org-thumb-container');
+      if(thumbContainer) thumbContainer.id = `org-thumb-${newIndex}`;
+      
+      const label = item.querySelector('span[id^="org-label-"]');
+      if(label) label.id = `org-label-${newIndex}`;
+      
+      // Update onclick bindings
+      item.querySelector('.org-page-controls button:nth-child(1)').setAttribute('onclick', `window.orgRotatePage(${newIndex}, -90, event)`);
+      item.querySelector('.org-page-controls button:nth-child(2)').setAttribute('onclick', `window.orgRotatePage(${newIndex}, 90, event)`);
+      item.querySelector('.org-page-controls button:nth-child(3)').setAttribute('onclick', `window.orgDeletePage(${newIndex}, event)`);
+    });
   }
-}
-
-// Logic Helper untuk menentukan posisi drop
-function getDragAfterElement(container, x, y) {
-  const draggableElements = [...container.querySelectorAll('.page-thumb:not(.dragging)')];
-  return draggableElements.reduce((closest, child) => {
-    const box = child.getBoundingClientRect();
-    const offset = y - box.top - box.height / 2;
-    if (offset < 0 && offset > closest.offset) {
-      return { offset: offset, element: child };
-    } else {
-      return closest;
-    }
-  }, { offset: Number.NEGATIVE_INFINITY }).element;
 }
 
 export default {
@@ -202,37 +250,27 @@ export default {
     if (!files?.[0]?.buffer) throw new Error('Choose a PDF to organize.');
     onProgress(10);
 
-    // 1. Munculkan UI Visual
     const visualizer = new OrganizePDFVisualizer(files[0].buffer);
     await visualizer.initialize();
     onProgress(40);
 
-    // 2. Tunggu user selesai nge-drag/rotate/delete dan klik Save
     const finalPages = await visualizer.waitForSave();
     onProgress(70);
 
-    // 3. Buat PDF baru pakai pdf-lib berdasarkan state visual
-    const { PDFDocument, degrees } = PDFLib;
     const srcDoc = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
     const newDoc = await PDFDocument.create();
 
     for (const pageState of finalPages) {
-      // Copy halaman asli berdasarkan originalIndex
       const [copiedPage] = await newDoc.copyPages(srcDoc, [pageState.originalIndex]);
-      
-      // Terapkan rotasi jika ada
       if (pageState.rotation !== 0) {
         copiedPage.setRotation(degrees(pageState.rotation));
       }
-      
       newDoc.addPage(copiedPage);
     }
 
     const bytes = await newDoc.save();
     onProgress(100);
-
-    // Bersihkan UI
-    document.getElementById('ws-options').innerHTML = '';
+    document.getElementById('ws-options').innerHTML = ''; 
 
     return { bytes, name: 'Organized_Document.pdf' };
   }
