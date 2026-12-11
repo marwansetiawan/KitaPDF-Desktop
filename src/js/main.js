@@ -340,7 +340,7 @@ function renderOptions(toolId) {
       <input type="text" id="opt-pages" class="${inputCls}" placeholder="Enter page numbers or ranges" />
       <p class="mt-2 text-[11px] text-gray-500 dark:text-slate-400">The remaining pages keep their original order.</p>`;
   } else if (toolId === 'organize-pages') {
-    box.innerHTML = `<p class="text-xs text-gray-500 dark:text-slate-400">Loading visual editor... Silakan klik "Process PDF" di bawah untuk mulai mengatur halaman.</p>`;
+    box.innerHTML = `<p class="text-xs text-gray-500 dark:text-slate-400">Loading visual editor... Silakan klik tombol <b>Process PDF</b> di bawah untuk mulai mengatur halaman.</p>`;
   } else if (toolId === 'compress') {
     box.innerHTML = `<label class="block text-sm font-bold mb-2">Compression Level</label>
       <select id="opt-level" class="${inputCls}">
