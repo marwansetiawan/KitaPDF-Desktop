@@ -1,5 +1,3 @@
-const { PDFDocument, degrees } = window.PDFLib;
-
 class OrganizePDFVisualizer {
   constructor(pdfBuffer) {
     this.pdfBuffer = pdfBuffer;
@@ -257,6 +255,8 @@ export default {
     const finalPages = await visualizer.waitForSave();
     onProgress(70);
 
+    // Pindahkan destructuring ke dalam fungsi biar aman dari crash load library
+    const { PDFDocument, degrees } = window.PDFLib;
     const srcDoc = await PDFDocument.load(files[0].buffer, { ignoreEncryption: true });
     const newDoc = await PDFDocument.create();
 
