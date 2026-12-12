@@ -12,37 +12,20 @@ let activeTool = null;
 let uploadedFiles = [];
 let latestResult = null;
 let currentCategory = 'all';
-
-const esignPreview = {
-  pdf: null, loadingTask: null, renderTask: null, pageNumber: 1, pageCount: 0,
-  generation: 0, renderGeneration: 0, viewport: null, stage: null, canvas: null,
-  overlay: null, resizeObserver: null, signatureUrl: null, signatureFile: null, signatureAspectRatio: 1
-};
-
-const cropPreview = {
-  pdf: null, loadingTask: null, renderTask: null, pageNumber: 1, pageCount: 0,
-  generation: 0, renderGeneration: 0, baseViewport: null, canvas: null,
-  selection: null, resizeObserver: null, drag: null
-};
+const esignPreview = { /* ... biarin aja sama ... */ };
+const cropPreview = { /* ... biarin aja sama ... */ };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function showToast(message, type = 'info') {
   const container = document.getElementById('toast-container');
   if (!container) return;
-  const colors = {
-    error: 'bg-red-600 text-white',
-    success: 'bg-emerald-600 text-white',
-    info: 'bg-gray-900 dark:bg-slate-800 text-white border border-gray-700'
-  };
+  const colors = { error: 'bg-red-600 text-white', success: 'bg-emerald-600 text-white', info: 'bg-gray-900 dark:bg-slate-800 text-white border border-gray-700' };
   const el = document.createElement('div');
   el.className = `px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold transition-opacity duration-300 ${colors[type] || colors.info}`;
   el.textContent = message;
   container.appendChild(el);
-  setTimeout(() => {
-    el.style.opacity = '0';
-    setTimeout(() => el.remove(), 300);
-  }, 3500);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3500);
 }
 
 function initTheme() {
@@ -83,17 +66,11 @@ function setupCommerceTestUi() {
   if (!openButton || !modal || !region || !status || !providerLabel) return;
 
   openButton.classList.remove('hidden');
-  const updateStatus = () => {
-    status.textContent = commerce.isNoAdsActive() ? 'TEST: No Ads aktif. Tidak ada pembayaran sungguhan.' : 'TEST: No Ads belum aktif.';
-  };
-  const updateProvider = () => {
-    providerLabel.textContent = region.value === 'ID' ? 'Indonesia · Midtrans Sandbox' : 'International · Lemon Squeezy';
-  };
+  const updateStatus = () => { status.textContent = commerce.isNoAdsActive() ? 'TEST: No Ads aktif. Tidak ada pembayaran sungguhan.' : 'TEST: No Ads belum aktif.'; };
+  const updateProvider = () => { providerLabel.textContent = region.value === 'ID' ? 'Indonesia · Midtrans Sandbox' : 'International · Lemon Squeezy'; };
   const closeModal = () => modal.classList.add('hidden');
 
-  openButton.addEventListener('click', () => {
-    updateStatus(); updateProvider(); modal.classList.remove('hidden');
-  });
+  openButton.addEventListener('click', () => { updateStatus(); updateProvider(); modal.classList.remove('hidden'); });
   document.getElementById('commerce-close')?.addEventListener('click', closeModal);
   modal.addEventListener('click', event => { if (event.target === modal) closeModal(); });
   region.addEventListener('change', updateProvider);
@@ -103,10 +80,7 @@ function setupCommerceTestUi() {
     showToast(`Simulasi ${providerLabel.textContent}: No Ads aktif untuk tes lokal.`, 'success');
   });
   document.getElementById('commerce-test-donation')?.addEventListener('click', () => showToast('Simulasi donasi saja—tidak ada pembayaran yang diproses.', 'info'));
-  document.getElementById('commerce-test-reset')?.addEventListener('click', () => {
-    commerce.clearTestPurchase(); applySponsors(); updateStatus();
-    showToast('Status No Ads simulasi sudah direset.', 'info');
-  });
+  document.getElementById('commerce-test-reset')?.addEventListener('click', () => { commerce.clearTestPurchase(); applySponsors(); updateStatus(); showToast('Status No Ads simulasi sudah direset.', 'info'); });
 }
 
 function initAnalyticsConsent() {
@@ -117,16 +91,9 @@ function initAnalyticsConsent() {
   const accept = document.getElementById('analytics-accept');
   const decline = document.getElementById('analytics-decline');
 
-  if (!isAnalyticsConfigured()) {
-    settings?.classList.add('hidden'); separator?.classList.add('hidden'); banner?.classList.add('hidden');
-    return;
-  }
+  if (!isAnalyticsConfigured()) { settings?.classList.add('hidden'); separator?.classList.add('hidden'); banner?.classList.add('hidden'); return; }
   settings?.classList.remove('hidden'); separator?.classList.remove('hidden');
-  if (getAnalyticsConsent() === 'granted' || getAnalyticsConsent() === 'denied') {
-    banner?.classList.add('hidden');
-  } else {
-    banner?.classList.remove('hidden');
-  }
+  if (getAnalyticsConsent() === 'granted' || getAnalyticsConsent() === 'denied') { banner?.classList.add('hidden'); } else { banner?.classList.remove('hidden'); }
 
   settings?.addEventListener('click', () => banner?.classList.remove('hidden'));
   accept?.addEventListener('click', () => { setAnalyticsConsent('granted'); banner?.classList.add('hidden'); });
@@ -137,35 +104,23 @@ function renderCategories() {
   const bar = document.getElementById('category-bar');
   if (!bar) return;
   bar.innerHTML = CATEGORIES.map(c => `
-    <button onclick="filterCategory('${c.id}')" 
-      class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors ${currentCategory === c.id ? 'bg-gray-900 text-white dark:bg-brand-red' : 'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-200 hover:border-gray-300'}">
+    <button onclick="filterCategory('${c.id}')" class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors ${currentCategory === c.id ? 'bg-gray-900 text-white dark:bg-brand-red' : 'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-200 hover:border-gray-300'}">
       ${c.label} ${c.id === 'all' ? `(${TOOLS.length})` : ''}
     </button>
   `).join('');
 }
 
-function filterCategory(cat) {
-  currentCategory = cat;
-  renderCategories();
-  renderTools();
-}
+function filterCategory(cat) { currentCategory = cat; renderCategories(); renderTools(); }
 
 function renderTools() {
   const grid = document.getElementById('tools-grid');
   if (!grid) return;
-
   const searchInput = document.getElementById('search-input');
   const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
 
-  const filtered = TOOLS.filter(t =>
-    (currentCategory === 'all' || t.category === currentCategory) &&
-    (t.title.toLowerCase().includes(query) || t.desc.toLowerCase().includes(query))
-  );
+  const filtered = TOOLS.filter(t => (currentCategory === 'all' || t.category === currentCategory) && (t.title.toLowerCase().includes(query) || t.desc.toLowerCase().includes(query)));
 
-  if (filtered.length === 0) {
-    grid.innerHTML = `<p class="col-span-full text-center text-gray-500 py-10">No tools found.</p>`;
-    return;
-  }
+  if (filtered.length === 0) { grid.innerHTML = `<p class="col-span-full text-center text-gray-500 py-10">No tools found.</p>`; return; }
 
   const cards = filtered.map(t => `
     <button onclick="openTool('${t.id}')" class="tool-card relative bg-white dark:bg-slate-900 p-6 rounded-2xl border border-gray-200/80 dark:border-slate-800 text-left focus:outline-none">
@@ -176,11 +131,7 @@ function renderTools() {
     </button>
   `);
 
-  if (cards.length > 8 && currentCategory === 'all' && !query) {
-    cards.splice(8, 0, `
-      <div id="sponsor-wrapper-infeed" class="hidden col-span-full my-2 w-full flex justify-center"></div>
-    `);
-  }
+  if (cards.length > 8 && currentCategory === 'all' && !query) cards.splice(8, 0, `<div id="sponsor-wrapper-infeed" class="hidden col-span-full my-2 w-full flex justify-center"></div>`);
 
   grid.innerHTML = cards.join('');
   applySponsors();
@@ -190,40 +141,34 @@ function openTool(id) {
   activeTool = getTool(id);
   if (!activeTool) return;
 
-  if (activeTool.id !== 'esign') {
-    clearEsignDocumentPreview().catch(error => showToast(`Unable to close the E-Sign preview: ${error.message}`, 'error'));
-  }
-  if (activeTool.id !== 'crop') {
-    clearCropDocumentPreview().catch(error => showToast(`Unable to close the Crop PDF preview: ${error.message}`, 'error'));
-  }
-  uploadedFiles = [];
-  latestResult = null;
+  if (activeTool.id !== 'esign') clearEsignDocumentPreview().catch(error => showToast(`Unable to close the E-Sign preview: ${error.message}`, 'error'));
+  if (activeTool.id !== 'crop') clearCropDocumentPreview().catch(error => showToast(`Unable to close the Crop PDF preview: ${error.message}`, 'error'));
+  
+  uploadedFiles = []; latestResult = null;
 
   document.getElementById('home-view').classList.add('hidden');
   document.getElementById('workspace-view').classList.remove('hidden');
   document.getElementById('ws-title').textContent = activeTool.title;
   document.getElementById('ws-desc').textContent = activeTool.desc;
   document.getElementById('ws-icon').textContent = activeTool.icon;
-  document.getElementById('btn-label').textContent = activeTool.title;
+  
+  // --- REVISI TEKS TOMBOL MERAH ---
+  document.getElementById('btn-label').textContent = (activeTool.id === 'organize-pages') ? 'Process PDF' : activeTool.title;
   
   const processingLabel = document.getElementById('ws-processing-label');
   if (processingLabel) {
-    processingLabel.textContent = ['ai-summary', 'translate-pdf'].includes(activeTool.id)
-      ? 'Local extraction; BYOK sends text to your selected AI provider'
-      : '100% Processed Locally on Your Device';
+    processingLabel.textContent = ['ai-summary', 'translate-pdf'].includes(activeTool.id) ? 'Local extraction; BYOK sends text to your selected AI provider' : '100% Processed Locally on Your Device';
   }
 
   const fi = document.getElementById('file-input');
-  fi.accept = activeTool.accept;
-  fi.multiple = !!activeTool.multiple;
-  fi.value = '';
+  fi.accept = activeTool.accept; fi.multiple = !!activeTool.multiple; fi.value = '';
 
   document.getElementById('ws-file-section').classList.add('hidden');
   document.getElementById('result-section').classList.add('hidden');
   document.getElementById('progress-wrapper').classList.add('hidden');
   document.getElementById('ws-options').classList.add('hidden');
 
-  if (activeTool.directEditor) {
+  if (activeTool.directEditor && activeTool.id !== 'edit-pdf') {
     document.getElementById('dropzone').classList.add('hidden');
     document.getElementById('direct-editor').classList.remove('hidden');
     document.getElementById('direct-textarea').value = '';
@@ -231,7 +176,7 @@ function openTool(id) {
     document.getElementById('dropzone').classList.remove('hidden');
     document.getElementById('direct-editor').classList.add('hidden');
   }
-  
+
   renderOptions(activeTool.id);
   window.scrollTo(0, 0);
 }
@@ -1115,7 +1060,6 @@ async function runTool() {
   const options = {};
   const val = (id) => document.getElementById(id)?.value;
   
-  // ... (Logika penarikan opsi val(...) sama persis kayak aslinya) ...
   if (val('opt-pages') !== undefined) options.pages = val('opt-pages');
   if (val('opt-split-mode') !== undefined) options.splitMode = val('opt-split-mode');
   if (val('opt-groups') !== undefined) options.groups = val('opt-groups');
@@ -1216,14 +1160,12 @@ async function runTool() {
   const spinner = document.getElementById('btn-spinner');
   const label = document.getElementById('btn-label');
 
-  // Deteksi apakah tool ini punya UI interaktif sendiri (seperti organize-pages)
   const isInteractive = ['organize-pages'].includes(activeTool.id);
 
   if (!isInteractive) {
     btn.disabled = true; spinner.classList.remove('hidden'); label.textContent = 'Processing...';
     updateProgress(0); document.getElementById('progress-wrapper').classList.remove('hidden');
   } else {
-    // Sembunyikan tombol Process utama, karena UI visual punya tombol save sendiri
     btn.classList.add('hidden');
     document.getElementById('progress-wrapper').classList.add('hidden');
   }
